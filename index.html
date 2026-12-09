@@ -105,6 +105,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
       <p class="hint">Au dessus du seuil, un seul exemplaire est gardé. Entre 70 % et le seuil, les deux documents sont gardés et signalés comme versions à vérifier.</p>
       <label class="chk"><input type="checkbox" id="ocr" checked>Lire les documents scannés et les photos (plus lent)</label>
       <p class="hint">La reconnaissance de texte tourne sur votre ordinateur. Elle lit les trois premières pages de chaque scan, ce qui suffit pour repérer et ranger le document.</p>
+      <label class="chk"><input type="checkbox" id="sousnat">Un sous-dossier par nature de document</label>
       <label class="chk"><input type="checkbox" id="annee">Sous-dossier par année</label>
       <label class="chk"><input type="checkbox" id="garder" checked>Mettre les doublons écartés dans un dossier à part à l'export</label>
     </div>
@@ -127,15 +128,15 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
   <p class="lead" style="margin-top:0" id="arboL"></p>
   <div class="split">
     <div><div class="tree" id="tree"></div>
-      <details style="margin-top:18px"><summary>Modifier les dossiers et leurs mots-clés</summary>
-        <p class="hint">Une ligne par dossier : <code>Dossier &gt; Sous-dossier | mot-clé, autre mot-clé, SIGLE</code>. Les sigles en majuscules sont cherchés en mot entier, casse comprise. Ajoutez, renommez ou supprimez des dossiers à votre guise.</p>
+      <details style="margin-top:18px"><summary>Modifier le référentiel des natures</summary>
+        <p class="hint">Une ligne par nature de document : <code>Nature | Dossier &gt; Sous-dossier | indice, autre indice, SIGLE</code>. Chaque nature mène à un seul dossier : c'est ce qui garde l'arborescence maîtrisée. Les sigles en majuscules sont cherchés en mot entier, casse comprise ; un indice entre barres obliques, comme <code>/P&lt;FRA/</code>, est cherché tel quel.</p>
         <textarea id="rules" spellcheck="false"></textarea>
         <div class="row" style="margin-top:8px"><button id="bRules" class="pri">Appliquer</button><button id="bReset">Revenir aux dossiers d'origine</button></div>
       </details>
     </div>
     <div>
       <div class="row"><input type="search" id="q" placeholder="Filtrer par nom ou dossier" style="flex:1 1 220px"><button id="bAll">Tous les dossiers</button></div>
-      <div class="scroll"><table class="stack" id="tab"><thead><tr><th>Document</th><th>Dossier</th><th>Indices</th></tr></thead><tbody></tbody></table></div>
+      <div class="scroll"><table class="stack" id="tab"><thead><tr><th>Document</th><th>Nature reconnue</th><th>Dossier</th><th>Indices</th></tr></thead><tbody></tbody></table></div>
     </div>
   </div>
 </div></section>
@@ -158,50 +159,70 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const QUAL='À qualifier';
 
-const BASE=`Administratif et identité | carte d'identité, carte nationale d'identité, passeport, acte de naissance, justificatif de domicile, attestation sur l'honneur, titre de séjour
-Banque et épargne | relevé de compte, RIB, IBAN, livret A, assurance vie, épargne, offre de prêt, tableau d'amortissement, crédit à la consommation
-Impôts | avis d'impôt, impôt sur le revenu, déclaration des revenus, taxe foncière, taxe d'habitation, prélèvement à la source, DGFIP, revenu fiscal de référence
-Logement | bail, quittance de loyer, état des lieux, dépôt de garantie, acte de vente, copropriété, syndic, appel de fonds
-Énergie, eau et télécoms | électricité, gaz naturel, kWh, consommation d'eau, abonnement internet, box, forfait mobile, ligne fixe
-Assurances | attestation d'assurance, assurance habitation, multirisque habitation, avis d'échéance, sinistre, responsabilité civile, assuré
-Santé | mutuelle, complémentaire santé, remboursement, ordonnance, assurance maladie, CPAM, carte vitale, décompte, feuille de soins
-Travail et revenus > Bulletins de salaire | bulletin de salaire, bulletin de paie, salaire brut, net à payer, cotisations salariales
-Travail et revenus > Contrats et attestations | contrat de travail, attestation employeur, France Travail, solde de tout compte, certificat de travail, avenant au contrat
-Véhicule | carte grise, certificat d'immatriculation, contrôle technique, permis de conduire, assurance auto, entretien du véhicule, kilométrage
-Achats et garanties | facture d'achat, garantie, bon de commande, ticket de caisse, numéro de série, bon de livraison, extension de garantie`;
+/* Référentiel fermé des natures de documents : nature | domaine | indices.
+   Les indices en /barres obliques/ sont des expressions régulières sensibles à la casse,
+   les sigles en MAJUSCULES sont cherchés en mot entier, le reste sans accents ni casse. */
+const NATURES=`Carte nationale d'identité | identite | carte nationale d'identité, carte d'identité, identity card, /IDFRA/, nationalité française
+Passeport | identite | passeport, passport, /P<FRA/, autorité de délivrance
+Titre de séjour | identite | titre de séjour, residence permit, carte de résident, récépissé de demande
+Permis de conduire | vehicule | permis de conduire, driving licence, catégories du permis
+Acte de naissance | etatcivil | acte de naissance, extrait d'acte de naissance, copie intégrale, officier de l'état civil
+Acte de mariage | etatcivil | acte de mariage, ont contracté mariage, se sont mariés
+Acte de décès | etatcivil | acte de décès, est décédé, est décédée
+Livret de famille | etatcivil | livret de famille
+Convention de PACS | etatcivil | pacte civil de solidarité, PACS, déclaration conjointe
+Diplôme | diplomes | diplôme national, a été décerné, est décerné, est conféré, grade de licence, grade de master, le titre de
+Attestation de réussite | diplomes | attestation de réussite, a obtenu le diplôme, a été déclaré admis, a été déclarée admise, attestation provisoire
+Relevé de notes | diplomes | relevé de notes, moyenne générale, crédits ECTS, note obtenue, unités d'enseignement
+Certificat de scolarité | scolarite | certificat de scolarité, est inscrit, est inscrite, année scolaire, année universitaire
+Bulletin scolaire | scolarite | bulletin scolaire, bulletin trimestriel, professeur principal, conseil de classe, appréciation générale
+Avis d'impôt sur le revenu | impots | avis d'impôt, impôt sur le revenu, revenu fiscal de référence, nombre de parts
+Déclaration de revenus | impots | déclaration des revenus, formulaire 2042, revenus déclarés
+Avis de taxe foncière | impots | taxe foncière, propriétés bâties
+Avis de taxe d'habitation | impots | taxe d'habitation
+Relevé de compte | banque | relevé de compte, solde créditeur, solde débiteur, ancien solde, nouveau solde
+Relevé d'identité bancaire | banque | relevé d'identité bancaire, RIB, IBAN, BIC
+Offre ou contrat de prêt | banque | offre de prêt, tableau d'amortissement, taux annuel effectif global, TAEG, capital emprunté
+Épargne et assurance vie | banque | livret A, assurance vie, plan d'épargne, relevé annuel de situation
+Bail de location | logement | contrat de location, bail d'habitation, bail, bailleur, locataire, dépôt de garantie
+Quittance de loyer | logement | quittance de loyer, loyer du mois, reçu la somme de
+État des lieux | logement | état des lieux, relevé des compteurs
+Acte de propriété | logement | acte de vente, office notarial, acquéreur, attestation de propriété
+Charges de copropriété | logement | copropriété, syndic, appel de fonds, assemblée générale des copropriétaires
+Facture d'énergie | energie | électricité, gaz naturel, kWh, point de livraison, PDL, PCE
+Facture d'eau | energie | consommation d'eau, eau potable, assainissement collectif
+Facture internet ou téléphone | energie | abonnement internet, forfait mobile, ligne fixe, fibre optique, box internet
+Attestation d'assurance | assurance | attestation d'assurance, certifie que, est assuré, est assurée, responsabilité civile
+Contrat ou avis d'échéance d'assurance | assurance | avis d'échéance, cotisation annuelle, conditions particulières, multirisque habitation, assurance habitation
+Déclaration de sinistre | assurance | déclaration de sinistre, sinistre, dégât des eaux, rapport d'expertise
+Attestation de droits santé | sante | attestation de droits, carte vitale, assurance maladie, CPAM, complémentaire santé solidaire
+Décompte de remboursement santé | sante | décompte, remboursement, part mutuelle, part assurance maladie, complémentaire santé
+Ordonnance | sante | ordonnance, posologie, comprimé, à renouveler
+Compte rendu médical | sante | compte rendu, examen clinique, radiologie, analyses médicales, laboratoire
+Bulletin de salaire | salaire | bulletin de salaire, bulletin de paie, salaire brut, net à payer, cotisations salariales
+Contrat de travail | emploi | contrat de travail, période d'essai, durée du travail, rémunération brute, CDI, CDD
+Attestation employeur ou France Travail | emploi | attestation employeur, France Travail, Pôle emploi, allocation d'aide au retour à l'emploi, ARE
+Certificat de travail ou solde de tout compte | emploi | certificat de travail, solde de tout compte, a été employé, a été employée
+Carte grise | vehicule | certificat d'immatriculation, carte grise, numéro d'immatriculation
+Contrôle technique | vehicule | contrôle technique, procès-verbal de contrôle, défaillance
+Facture d'achat | achats | facture d'achat, ticket de caisse, bon de commande, numéro de commande, preuve d'achat
+Garantie et notice | achats | extension de garantie, garantie légale, numéro de série, mode d'emploi, notice d'utilisation
+Attestation CAF | famille | CAF, allocations familiales, attestation de paiement, quotient familial, prime d'activité, APL
+Relevé de carrière | retraite | relevé de carrière, relevé individuel de situation, trimestres validés
+Notification de pension de retraite | retraite | pension de retraite, retraite complémentaire, AGIRC-ARRCO, CNAV, montant de votre retraite
+Facture émise à un client | pro_fact | TVA non applicable, article 293 B, conditions de paiement, facture émise, SIRET
+Déclaration URSSAF | pro_urssaf | URSSAF, déclaration de chiffre d'affaires, cotisations sociales, micro-entrepreneur, auto-entrepreneur
+Devis ou contrat client | pro_contrat | devis, bon pour accord, contrat de prestation, conditions générales de vente`;
+const DOM={identite:"Identité et état civil > Pièces d'identité",etatcivil:"Identité et état civil > État civil",diplomes:"Études et diplômes > Diplômes et relevés de notes",scolarite:"Études et diplômes > Scolarité",
+ impots:"Impôts",banque:"Banque et crédits",logement:"Logement",energie:"Énergie, eau et télécoms",assurance:"Assurances",sante:"Santé",salaire:"Travail > Bulletins de salaire",emploi:"Travail > Contrats et attestations",
+ vehicule:"Véhicule",achats:"Achats et garanties",famille:"Famille et aides",retraite:"Retraite",pro_fact:"Travail > Activité indépendante",pro_urssaf:"Travail > Activité indépendante",pro_contrat:"Travail > Activité indépendante"};
+const table=(map,pre='')=>NATURES.split('\n').map(l=>{const[n,dm,k]=l.split('|').map(x=>x.trim());const path=map[dm]||(pre+DOM[dm]);return`${n} | ${path} | ${k}`}).join('\n');
 const PROFILS={
- foyer:{nom:"Particulier ou foyer",d:"Les grands domaines de la vie courante, un dossier par domaine.",r:BASE+`
-Famille et scolarité | CAF, allocations familiales, livret de famille, certificat de scolarité, cantine, crèche`},
- famille:{nom:"Famille avec enfants",d:"Comme un foyer, avec un dossier dédié aux enfants découpé par thème.",r:BASE+`
-Enfants > Scolarité | certificat de scolarité, bulletin scolaire, inscription scolaire, cantine, périscolaire
-Enfants > Garde et activités | crèche, assistante maternelle, Pajemploi, centre de loisirs, licence sportive
-Enfants > Aides et allocations | CAF, allocations familiales, prestation d'accueil, quotient familial
-Famille et état civil | livret de famille, acte de mariage, PACS, jugement de divorce, pension alimentaire`},
- etudiant:{nom:"Étudiant",d:"Études, bourses et premier logement au premier plan.",r:
-`Études > Inscriptions et scolarité | certificat de scolarité, inscription administrative, CVEC, carte étudiante, convention de stage
-Études > Diplômes et relevés de notes | relevé de notes, diplôme, attestation de réussite, baccalauréat
-Bourses et aides | CROUS, bourse sur critères sociaux, APL, aide au logement, CAF
-Logement | bail, quittance de loyer, état des lieux, dépôt de garantie, garant, Visale
-Jobs et stages | contrat de travail, bulletin de salaire, bulletin de paie, attestation de stage, gratification
-Banque | relevé de compte, RIB, IBAN, prêt étudiant
-Santé | mutuelle, complémentaire santé, remboursement, assurance maladie, carte vitale
-Administratif et identité | carte d'identité, passeport, acte de naissance, titre de séjour, justificatif de domicile`},
- independant:{nom:"Indépendant ou micro-entrepreneur",d:"Activité professionnelle et vie personnelle dans deux branches séparées.",r:
-`Activité pro > Factures clients | facture n, client, montant HT, TVA non applicable, article 293 B, conditions de paiement
-Activité pro > Dépenses et fournisseurs | facture fournisseur, achat de matériel, note de frais, ticket de caisse
-Activité pro > URSSAF et cotisations | URSSAF, déclaration de chiffre d'affaires, cotisations sociales, CFE, SIRET, auto-entrepreneur, micro-entrepreneur
-Activité pro > Banque pro | compte professionnel, relevé de compte professionnel
-Activité pro > Contrats et devis | devis, bon pour accord, contrat de prestation, conditions générales
-`+BASE.split('\n').map(l=>'Personnel > '+l).join('\n')},
- retraite:{nom:"Retraité",d:"Retraite, santé et transmission mises en avant.",r:
-`Retraite et pensions | pension de retraite, Assurance retraite, CNAV, AGIRC-ARRCO, retraite complémentaire, relevé de carrière
-Santé | mutuelle, complémentaire santé, remboursement, ordonnance, assurance maladie, carte vitale, APA
-Impôts | avis d'impôt, impôt sur le revenu, déclaration des revenus, taxe foncière, prélèvement à la source
-Banque et épargne | relevé de compte, RIB, livret A, assurance vie, épargne
-Logement | bail, quittance de loyer, acte de vente, copropriété, syndic, taxe foncière
-Assurances | attestation d'assurance, assurance habitation, avis d'échéance, obsèques
-Famille et succession | testament, donation, notaire, succession, livret de famille
-Énergie, eau et télécoms | électricité, gaz naturel, kWh, consommation d'eau, abonnement internet, forfait mobile`},
+ foyer:{nom:"Particulier ou foyer",d:"Un dossier par grand domaine de la vie courante.",r:table({})},
+ famille:{nom:"Famille avec enfants",d:"Comme un foyer, avec un dossier dédié aux enfants.",r:table({scolarite:"Enfants > Scolarité",famille:"Enfants > Aides et allocations",etatcivil:"Famille et état civil"})},
+ etudiant:{nom:"Étudiant",d:"Études, bourses et premier logement au premier plan.",r:table({diplomes:"Études > Diplômes et relevés de notes",scolarite:"Études > Inscriptions et scolarité",famille:"Bourses et aides",salaire:"Jobs et stages",emploi:"Jobs et stages",banque:"Banque"})},
+ independant:{nom:"Indépendant ou micro-entrepreneur",d:"Activité professionnelle et vie personnelle dans deux branches séparées.",r:table({pro_fact:"Activité pro > Factures clients",pro_urssaf:"Activité pro > URSSAF et cotisations",pro_contrat:"Activité pro > Devis et contrats"},'Personnel > ')},
+ retraite:{nom:"Retraité",d:"Retraite, santé et famille mises en avant.",r:table({retraite:"Retraite et pensions",salaire:"Carrière > Bulletins de salaire",emploi:"Carrière > Contrats et attestations",etatcivil:"Famille et succession"})},
  auto:{nom:"Déduit des documents (sans règles)",d:"Un dossier par titre de document rencontré au moins deux fois. Utile pour découvrir un lot inconnu.",r:''}
 };
 
@@ -295,22 +316,31 @@ function dedupe(){const th=+$('#seuil').value/100,par=new Map(docs.map(d=>[d.id,
  revs=revs.filter(r=>!(r.a.grp&&r.a.grp===r.b.grp)).sort((x,y)=>y.s-x.s)}
 
 /* ---------- classement ---------- */
-function parseRules(txt){return txt.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')).map(l=>{const[p,k='']=l.split('|');
- return{path:p.split('>').map(s=>s.trim()).filter(Boolean),kws:k.split(',').map(s=>s.trim()).filter(Boolean).map(w=>/^[A-Z0-9]{2,6}$/.test(w)?{w,re:new RegExp('(^|[^A-Za-z0-9])'+w+'([^A-Za-z0-9]|$)','g'),sig:1}:{w,n:norm(w)})}}).filter(r=>r.path.length)}
+const nk=x=>norm(x).replace(/[^a-z0-9]+/g,' ').trim();
+function parseRules(txt){return txt.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')).map(l=>{const pt=l.split('|').map(x=>x.trim());
+ const[nat,p,k]=pt.length>=3?pt:[null,pt[0],pt[1]||''];const path=p.split('>').map(x=>x.trim()).filter(Boolean);
+ return{nature:nat||path[path.length-1],path,kws:k.split(',').map(x=>x.trim()).filter(Boolean).map(w=>{const m=w.match(/^\/(.+)\/$/);
+  if(m){try{return{w,re:new RegExp(m[1].replace(/[.*+?^${}()|[\]\\]/g,c=>c==='<'?c:'\\'+c),'g'),sig:1}}catch(e){return null}}
+  return/^[A-Z0-9-]{2,6}$/.test(w)?{w,re:new RegExp('(^|[^A-Za-z0-9])'+w+'([^A-Za-z0-9]|$)','g'),sig:1}:{w,n:' '+nk(w)+' '}}).filter(Boolean)}}).filter(r=>r.path.length)}
 const count=(h,n)=>{let c=0,i=0;while((i=h.indexOf(n,i))>=0&&c<6){c++;i+=n.length}return c};
 function firstLine(d){const l=d.text.split('\n').map(s=>s.trim()).find(s=>/[a-zA-ZÀ-ÿ]{3}/.test(s));return l?l.slice(0,90):''}
-function classify(d){d.yr=year(d);
- if($('#prof').value==='auto'){d.auto=[d.autoT||QUAL];d.why=d.autoT?'titre du document':'';return}
- const body=norm(d.text.slice(0,30000)),head=norm(d.name+' '+d.text.slice(0,500)),raw=d.name+' '+d.text.slice(0,30000);let best=null;
- for(const r of rules){let sc=0;const hit=[];for(const k of r.kws){let c;if(k.sig){c=Math.min(6,(raw.match(k.re)||[]).length);if(c)sc+=c+(k.re.lastIndex=0,k.re.test(d.name+' '+d.text.slice(0,500))?3:0)}else{c=count(body,k.n);if(c)sc+=c+(head.includes(k.n)?3:0)}k.re&&(k.re.lastIndex=0);if(c)hit.push(k.w)}
-  if(sc>0&&(!best||sc>best.sc))best={sc,r,hit}}
- if(best&&best.sc>=2){d.auto=best.r.path;d.why=best.hit.slice(0,4).join(', ')}else{d.auto=[QUAL];d.why=best?'indice trop faible':(d.lu?'aucun mot-clé':'texte non lu')}}
+function classify(d){d.yr=year(d);d.alt='';
+ if($('#prof').value==='auto'){d.auto=[d.autoT||QUAL];d.nat=d.autoT||'';d.why=d.autoT?'titre du document':'';return}
+ const tx=d.text.slice(0,30000),hd=d.name+' '+d.text.slice(0,150),body=' '+nk(tx)+' ',head=' '+nk(hd)+' ',tl0=d.name+' '+firstLine(d),tl=' '+nk(tl0)+' ';const sc=[];
+ for(const r of rules){let v=0;const hit=[];for(const k of r.kws){let c;if(k.sig){k.re.lastIndex=0;c=Math.min(6,(tx.match(k.re)||[]).length);k.re.lastIndex=0;if(k.re.test(tl0))v+=5,c=c||1;else{k.re.lastIndex=0;if(k.re.test(hd))v+=2,c=c||1}k.re.lastIndex=0}else{c=count(body,k.n);if(tl.includes(k.n))v+=5,c=c||1;else if(head.includes(k.n))v+=2,c=c||1}if(c){v+=c;hit.push(k.w)}}
+  if(v>0)sc.push({v,r,hit})}
+ sc.sort((a,b)=>b.v-a.v);const b=sc[0];
+ if(b&&b.v>=2){d.auto=b.r.path;d.nat=b.r.nature;d.why=b.hit.slice(0,4).join(', ');const c2=sc.find(x=>x.r.path.join()!==b.r.path.join());if(c2&&c2.v>=b.v-1)d.alt=c2.r.nature}
+ else{d.auto=[QUAL];d.nat='';d.why=b?'indice trop faible':(d.lu?'aucun indice reconnu':'texte non lu')}}
+const ruleOf=n=>rules.find(r=>r.nature===n);
+const natOf=d=>d.manNat!=null?d.manNat:d.nat;
+const baseOf=d=>d.manual||(d.manNat!=null?(d.manNat&&ruleOf(d.manNat)?ruleOf(d.manNat).path:[QUAL]):d.auto);
 function autoTitles(){const key=d=>norm(firstLine(d)).replace(/[^a-z ]+/g,' ').trim().split(/\s+/).slice(0,4).join(' ');const c=new Map();
  for(const d of docs){d.autoK=d.lu?key(d):'';if(d.autoK)c.set(d.autoK,(c.get(d.autoK)||0)+1)}
  for(const d of docs){d.autoT=d.autoK&&c.get(d.autoK)>1?d.autoK.replace(/^./,x=>x.toUpperCase()):''}}
 function year(d){const m=d.text.slice(0,4000).match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-]((?:19|20)\d{2})\b/)||d.text.slice(0,4000).match(/\b(?:janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre)\s+((?:19|20)\d{2})\b/i);
  return m?(m[3]||m[1]):(d.mtime?String(new Date(d.mtime).getFullYear()):'')}
-const pathOf=d=>{const p=(d.manual||d.auto).slice();if($('#annee').checked&&p[0]!==QUAL&&d.yr)p.push(d.yr);return p};
+const pathOf=d=>{const p=baseOf(d).slice();if(p[0]!==QUAL){if($('#sousnat').checked&&natOf(d)&&p[p.length-1]!==natOf(d))p.push(natOf(d));if($('#annee').checked&&d.yr)p.push(d.yr)}return p};
 const kept=()=>docs.filter(d=>!d.dupOf);
 
 /* ---------- rendu ---------- */
@@ -322,20 +352,20 @@ function render(){const k=kept(),q=k.filter(d=>pathOf(d)[0]===QUAL).length,ec=do
  $('#revs').innerHTML=revs.length?revs.map(r=>`<div class="grp"><header><span class="tag w">${Math.round(r.s*100)} % de texte commun</span></header><div class="opt"><span>${esc(r.a.name)}<small>${esc(r.a.path)}</small></span></div><div class="opt"><span>${esc(r.b.name)}<small>${esc(r.b.path)}</small></span></div></div>`).join(''):'<p class="empty">Rien à signaler.</p>';
  const prof=PROFILS[$('#prof').value];$('#profD').textContent=prof.d;
  const used=new Set(k.map(d=>pathOf(d)[0]));const unused=$('#prof').value==='auto'?0:new Set(rules.map(r=>r.path[0])).size-[...used].filter(x=>x!==QUAL).length;
- $('#arboL').textContent=`Seuls les dossiers qui reçoivent au moins un document sont proposés.`+(unused>0?` ${unused} rubrique${unused>1?'s':''} du profil sans document ${unused>1?'sont masquées':'est masquée'}.`:'');
+ $('#arboL').textContent=`L'outil reconnaît d'abord la nature de chaque document dans une liste fermée, puis le range dans le dossier rattaché à cette nature. Seuls les dossiers qui reçoivent au moins un document sont proposés.`+(unused>0?` ${unused} rubrique${unused>1?'s':''} du profil sans document ${unused>1?'sont masquées':'est masquée'}.`:'');
  const tree={};for(const d of k){let n=tree;for(const p of pathOf(d)){n[p]=n[p]||{c:0,k:{}};n[p].c++;n=n[p].k}}
  const sortK=o=>Object.keys(o).sort((a,b)=>(a===QUAL)-(b===QUAL)||a.localeCompare(b,'fr',{numeric:true}));
  const ul=(o,pre)=>'<ul>'+sortK(o).map(x=>{const p=[...pre,x],j=esc(JSON.stringify(p));return`<li><button data-p="${j}" class="${filtre&&JSON.stringify(filtre)===JSON.stringify(p)?'sel':''} ${x===QUAL?'q':''}"><span>${esc(x)}</span><em>${o[x].c}</em></button>${Object.keys(o[x].k).length?ul(o[x].k,p):''}</li>`}).join('')+'</ul>';
  $('#tree').innerHTML=k.length?ul(tree,[]):'<p class="empty">Déposez des documents pour voir l\'arborescence.</p>';
- const opts=[...new Set([...rules.map(r=>r.path.join(' > ')),...k.map(d=>(d.manual||d.auto).join(' > ')),QUAL])];
+ const opts=[...new Set([...rules.map(r=>r.path.join(' > ')),...k.map(d=>baseOf(d).join(' > ')),QUAL])],nats=[...new Set(rules.map(r=>r.nature))].sort((a,b)=>a.localeCompare(b,'fr'));
  const qs=norm($('#q').value);const rows=k.filter(d=>(!filtre||filtre.every((p,i)=>pathOf(d)[i]===p))&&(!qs||norm(d.name+' '+pathOf(d).join(' ')).includes(qs)));
- $('#tab tbody').innerHTML=rows.length?rows.map(d=>{const cur=(d.manual||d.auto).join(' > ');return`<tr><td><div class="n">${esc(d.name)}</div><div class="p">${esc(firstLine(d)||(/\.pdf$/i.test(d.name)?'PDF sans texte lisible':'Texte non lu'))}</div></td><td><select data-id="${d.id}" aria-label="Dossier de ${esc(d.name)}">${opts.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('')}</select>${d.manual?'<div class="why">modifié à la main</div>':''}</td><td class="why">${esc(d.why||'')}${d.ocr?'<br>lu par reconnaissance de texte':''}${d.ocrErr?'<br>reconnaissance de texte impossible ici':''}${d.grp?'<br>'+(d.grp.ids.length-1)+' doublon(s) écarté(s)':''}</td></tr>`}).join(''):'<tr><td colspan="3" class="empty">Aucun document.</td></tr>'}
+ $('#tab tbody').innerHTML=rows.length?rows.map(d=>{const cur=baseOf(d).join(' > '),nt=natOf(d)||'';return`<tr><td><div class="n">${esc(d.name)}</div><div class="p">${esc(firstLine(d)||(/\.pdf$/i.test(d.name)?'PDF sans texte lisible':'Texte non lu'))}</div></td><td>${$('#prof').value==='auto'?esc(nt):`<select data-nat="${d.id}" aria-label="Nature de ${esc(d.name)}"><option value="" ${nt?'':'selected'}>Non reconnue</option>${nats.map(n=>`<option ${n===nt?'selected':''}>${esc(n)}</option>`).join('')}</select>`}${d.alt&&d.manNat==null?`<div class="why">hésitation avec : ${esc(d.alt)}</div>`:''}${d.manNat!=null?'<div class="why">corrigée à la main</div>':''}</td><td><select data-id="${d.id}" aria-label="Dossier de ${esc(d.name)}">${opts.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('')}</select>${d.manual?'<div class="why">modifié à la main</div>':''}</td><td class="why">${esc(d.why||'')}${d.ocr?'<br>lu par reconnaissance de texte':''}${d.ocrErr?'<br>reconnaissance de texte impossible ici':''}${d.grp?'<br>'+(d.grp.ids.length-1)+' doublon(s) écarté(s)':''}</td></tr>`}).join(''):'<tr><td colspan="4" class="empty">Aucun document.</td></tr>'}
 const fmtS=n=>n<1024?n+' o':n<1048576?Math.round(n/1024)+' Ko':(n/1048576).toFixed(1)+' Mo';
 
 /* ---------- export ---------- */
 const csvC=v=>{v=String(v??'');return/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-function rapport(){const L=[['Fichier','Chemin d origine','Taille (octets)','Empreinte SHA-256','Texte lu','Statut','Doublon de','Similarité','Dossier proposé','Indices','Titre détecté']];
- for(const d of docs){const keep=d.dupOf?docs.find(x=>x.id===d.dupOf):null;L.push([d.name,d.path,d.size,d.hash,d.lu?(d.ocr?'oui, par reconnaissance':'oui'):'non',d.dupOf?'Doublon écarté':(revs.some(r=>r.a===d||r.b===d)?'Retenu, version à vérifier':'Retenu'),keep?keep.path:'',d.grp&&!d.grp.ident?Math.round(d.grp.sim*100)+' %':(d.grp?'100 %':''),d.dupOf?'':pathOf(d).join(' > '),d.why||'',firstLine(d)])}
+function rapport(){const L=[['Fichier','Chemin d origine','Taille (octets)','Empreinte SHA-256','Texte lu','Statut','Doublon de','Similarité','Nature','Dossier proposé','Indices','Titre détecté']];
+ for(const d of docs){const keep=d.dupOf?docs.find(x=>x.id===d.dupOf):null;L.push([d.name,d.path,d.size,d.hash,d.lu?(d.ocr?'oui, par reconnaissance':'oui'):'non',d.dupOf?'Doublon écarté':(revs.some(r=>r.a===d||r.b===d)?'Retenu, version à vérifier':'Retenu'),keep?keep.path:'',d.grp&&!d.grp.ident?Math.round(d.grp.sim*100)+' %':(d.grp?'100 %':''),natOf(d)||'',d.dupOf?'':pathOf(d).join(' > '),d.why||'',firstLine(d)])}
  return'﻿'+L.map(r=>r.map(csvC).join(';')).join('\r\n')}
 const dlP=window.claude&&window.claude.use?window.claude.use('downloads').catch(()=>null):Promise.resolve(undefined);
 async function save(name,blob,st){const dl=await dlP;
@@ -370,18 +400,23 @@ function exemple(){
  F('Santé/Decompte mutuelle juin.txt',`DÉCOMPTE DE REMBOURSEMENT\nMutuelle Exemple, complémentaire santé. Adhérente : Claire Martin. Soins du 12/06/2025 : consultation chez un médecin généraliste et ordonnance de pharmacie. Part assurance maladie 18,20 euros, part mutuelle 7,80 euros, remboursement total 26,00 euros versé le 18/06/2025.`,'2025-06-18'),
  F('Voiture/Controle technique.txt',`PROCÈS-VERBAL DE CONTRÔLE TECHNIQUE\nVéhicule immatriculé AB-123-CD, kilométrage relevé 84 210 km. Date du contrôle : 14/02/2025. Résultat : favorable, aucune défaillance majeure. Prochain contrôle technique avant le 13/02/2027. Pensez à conserver ce document avec la carte grise du véhicule.`,'2025-02-14'),
  F('Bureau/Facture lave-linge.txt',`FACTURE D'ACHAT\nMagasin Exemple Électroménager. Facture du 03/11/2024 : lave-linge 8 kg, numéro de série LL8-2024-55871, prix 499 euros TTC. Garantie légale de conformité de deux ans, extension de garantie de trois ans souscrite. Conservez cette facture comme preuve d'achat.`,'2024-11-03'),
+ F('Papiers/Passeport Claire.txt',`RÉPUBLIQUE FRANÇAISE\nPASSEPORT PASSPORT\nType P. Code du pays FRA. Passeport n° 19AB12345.\nNom : MARTIN. Prénoms : Claire Anne. Nationalité : Française. Date de naissance : 14/05/1988. Lieu de naissance : RENNES.\nDate de délivrance 02/03/2019, date d'expiration 01/03/2029. Autorité de délivrance : Préfecture de Loire-Atlantique.\nP<FRAMARTIN<<CLAIRE<ANNE<<<<<<<<<<<<<<<<<<<<<`,'2019-03-10'),
+ F('Papiers/scan CNI Paul recto verso.txt',`RÉPUBLIQUE FRANÇAISE\nCARTE NATIONALE D'IDENTITÉ / IDENTITY CARD\nNom : MARTIN. Prénoms : Paul. Sexe : M. Nationalité française. Né le 03/11/1986 à NANTES.\nN° du document X4RTBPFW4. Date d'expiration 12/06/2031.\nIDFRAMARTIN<<<<<<<<<<<<<<<<<<<<<<<<440123`,'2021-06-20'),
+ F('Papiers/Acte naissance Lea.txt',`EXTRAIT D'ACTE DE NAISSANCE AVEC FILIATION\nMairie de Nantes, service de l'état civil. Le 22/02/2016 est née Léa Martin, de sexe féminin, fille de Paul Martin et de Claire Martin.\nExtrait délivré le 05/09/2025 par l'officier de l'état civil, conforme aux registres.`,'2025-09-06'),
+ F('Études/Diplome licence Claire.txt',`RÉPUBLIQUE FRANÇAISE\nMINISTÈRE DE L'ENSEIGNEMENT SUPÉRIEUR\nDIPLÔME NATIONAL DE LICENCE\nVu le code de l'éducation, le diplôme de Licence mention Droit, conférant le grade de licence, est décerné à Claire Martin, née le 14/05/1988 à Rennes, au titre de l'année universitaire 2009-2010.\nFait à Rennes, le 15/12/2010.`,'2011-01-04'),
+ F('Études/Attestation reussite BAC.txt',`ATTESTATION DE RÉUSSITE AU DIPLÔME\nLe recteur de l'académie de Rennes atteste que Claire Martin a été déclarée admise au baccalauréat général, session 2006, avec la mention assez bien. Cette attestation provisoire est délivrée en attendant le diplôme définitif.`,'2006-07-10'),
  F('Bureau/Liste de courses.txt',`Pain, lait, œufs, tomates, pâtes, café, lessive, piles pour la télécommande. Penser à appeler le plombier pour le robinet de la salle de bains et à réserver le restaurant pour samedi soir.`,'2025-11-20'),
  F('Photos/Scan carte identite.jpg',img,'2024-01-12'),F('Téléchargements/Scan carte identite (1).jpg',img,'2024-01-30')]}
 
 /* ---------- événements ---------- */
 $('#prof').innerHTML=Object.entries(PROFILS).map(([k,p])=>`<option value="${k}">${esc(p.nom)}</option>`).join('');
-const setProf=()=>{$('#rules').value=PROFILS[$('#prof').value].r;manualReset();run()};const manualReset=()=>{for(const d of docs)d.manual=null;filtre=null};
+const setProf=()=>{$('#rules').value=PROFILS[$('#prof').value].r;manualReset();run()};const manualReset=()=>{for(const d of docs){d.manual=null;d.manNat=null}filtre=null};
 $('#prof').onchange=setProf;$('#bReset').onclick=setProf;$('#bRules').onclick=()=>{manualReset();run()};
-$('#seuil').oninput=()=>{$('#seuilV').textContent=$('#seuil').value+' %'};$('#seuil').onchange=run;$('#annee').onchange=render;try{const o=localStorage.getItem('assain-ocr');if(o!==null)$('#ocr').checked=o==='1'}catch(e){}$('#ocr').onchange=()=>{try{localStorage.setItem('assain-ocr',$('#ocr').checked?'1':'0')}catch(e){}};
+$('#seuil').oninput=()=>{$('#seuilV').textContent=$('#seuil').value+' %'};$('#seuil').onchange=run;$('#annee').onchange=render;$('#sousnat').onchange=render;try{const o=localStorage.getItem('assain-ocr');if(o!==null)$('#ocr').checked=o==='1'}catch(e){}$('#ocr').onchange=()=>{try{localStorage.setItem('assain-ocr',$('#ocr').checked?'1':'0')}catch(e){}};
 $('#inF').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};$('#inD').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
 $('#bEx').onclick=()=>addFiles(exemple());$('#bClr').onclick=()=>{docs=[];refus=[];manualKeep.clear();filtre=null;$('#st').textContent='';run()};
 $('#dups').onchange=e=>{if(e.target.type!=='radio')return;const id=+e.target.value,g=docs.find(d=>d.id===id).grp;for(const i of g.ids)manualKeep.delete(i);manualKeep.add(id);run()};
-$('#tab').onchange=e=>{const s=e.target.closest('select');if(!s)return;const d=docs.find(x=>x.id===+s.dataset.id);d.manual=s.value.split(' > ');render()};
+$('#tab').onchange=e=>{const s=e.target.closest('select');if(!s)return;if(s.dataset.nat){const d=docs.find(x=>x.id===+s.dataset.nat);d.manNat=s.value;d.manual=null;render();return}const d=docs.find(x=>x.id===+s.dataset.id);d.manual=s.value.split(' > ');render()};
 $('#tree').onclick=e=>{const b=e.target.closest('button');if(!b)return;filtre=JSON.parse(b.dataset.p);render()};
 $('#bAll').onclick=()=>{filtre=null;render()};$('#q').oninput=render;
 $('#bZip').onclick=exportZip;$('#bCsv').onclick=()=>save('rapport-assainissement-'+stamp()+'.csv',new Blob([rapport()]),$('#st2'));

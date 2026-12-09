@@ -9,9 +9,10 @@ Outil de tri de documents personnels qui tourne entièrement sur l'ordinateur de
    - fichiers strictement identiques, par empreinte SHA-256 ;
    - fichiers au contenu quasi identique (même texte enregistré sous un autre format ou une autre mise en page), par comparaison du texte avec un seuil réglable, 92 % par défaut.
    Les versions proches mais différentes (un bail et son projet, deux bulletins de salaire de mois différents) sont gardées toutes les deux et signalées « à vérifier ».
-3. Il propose une arborescence de dossiers adaptée à la situation de l'utilisateur : particulier ou foyer, famille avec enfants, étudiant, indépendant, retraité, ou classement déduit des titres des documents. Seuls les dossiers qui reçoivent au moins un document sont proposés.
-4. L'utilisateur corrige le dossier d'un document, choisit l'exemplaire à garder, modifie les dossiers et leurs mots-clés.
-5. Il exporte un ZIP rangé, avec les doublons écartés dans un dossier à part et un rapport CSV. Les fichiers d'origine ne sont ni déplacés ni supprimés.
+3. Il identifie la nature de chaque document dans un référentiel fermé d'une cinquantaine de natures du quotidien : carte nationale d'identité, passeport, acte de naissance, diplôme, attestation de réussite, avis d'impôt, bulletin de salaire, bail, facture d'énergie, etc. Chaque nature a ses indices (mots du titre, mentions types, bande lisible des pièces d'identité) et mène à un seul dossier, ce qui garde l'arborescence maîtrisée. Un document sans indice suffisant va dans « À qualifier ». L'utilisateur peut corriger la nature et compléter le référentiel. Aucune IA en ligne n'est utilisée.
+4. Il propose une arborescence de dossiers adaptée à la situation de l'utilisateur : particulier ou foyer, famille avec enfants, étudiant, indépendant, retraité, ou classement déduit des titres des documents. Seuls les dossiers qui reçoivent au moins un document sont proposés.
+5. L'utilisateur corrige la nature ou le dossier d'un document, choisit l'exemplaire à garder, modifie les dossiers et leurs mots-clés.
+6. Il exporte un ZIP rangé, avec les doublons écartés dans un dossier à part et un rapport CSV. Les fichiers d'origine ne sont ni déplacés ni supprimés.
 
 ## Utilisation
 
