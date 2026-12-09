@@ -87,12 +87,12 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
       <div class="drop" id="drop">
         <p>Glissez ici des fichiers ou un dossier entier</p>
         <div class="row">
-          <label class="btn" style="display:inline-flex;align-items:center">Choisir des fichiers<input type="file" id="inF" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.xlsm,.ppt,.pptx,.odt,.ods,.odp,.txt,.csv"></label>
+          <label class="btn" style="display:inline-flex;align-items:center">Choisir des fichiers<input type="file" id="inF" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.xlsm,.ppt,.pptx,.odt,.ods,.odp,.txt,.csv,.jpg,.jpeg,.png,.webp"></label>
           <label class="btn" style="display:inline-flex;align-items:center">Choisir un dossier<input type="file" id="inD" webkitdirectory multiple></label>
           <button id="bEx">Jeu d'exemple</button>
           <button id="bClr">Vider</button>
         </div>
-        <p class="hint" style="margin-top:10px">PDF, Word, Excel et PowerPoint, 50 Mo au plus par fichier. Les PDF scannés et les anciens formats (.doc, .xls, .ppt) sont seulement comparés à l'identique, leur texte n'est pas lu.</p>
+        <p class="hint" style="margin-top:10px">PDF, Word, Excel, PowerPoint et photos de documents, 50 Mo au plus par fichier. Les anciens formats (.doc, .xls, .ppt) sont seulement comparés à l'identique.</p>
       </div>
       <div class="status" id="st" aria-live="polite"></div>
     </div>
@@ -103,6 +103,8 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
       <label class="f" for="seuil">Seuil de doublon avéré : <span id="seuilV"></span></label>
       <input type="range" id="seuil" min="80" max="100" step="1" value="92">
       <p class="hint">Au dessus du seuil, un seul exemplaire est gardé. Entre 70 % et le seuil, les deux documents sont gardés et signalés comme versions à vérifier.</p>
+      <label class="chk"><input type="checkbox" id="ocr" checked>Lire les documents scannés et les photos (plus lent)</label>
+      <p class="hint">La reconnaissance de texte tourne sur votre ordinateur. Elle lit les trois premières pages de chaque scan, ce qui suffit pour repérer et ranger le document.</p>
       <label class="chk"><input type="checkbox" id="annee">Sous-dossier par année</label>
       <label class="chk"><input type="checkbox" id="garder" checked>Mettre les doublons écartés dans un dossier à part à l'export</label>
     </div>
@@ -143,7 +145,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
   <p class="lead" style="margin-top:0">Le ZIP contient les documents retenus rangés dans l'arborescence, le rapport complet et la liste des doublons. Vos fichiers d'origine ne sont ni déplacés ni supprimés.</p>
   <div class="row" style="margin-top:14px"><button class="pri" id="bZip">Exporter le ZIP rangé</button><button id="bCsv">Exporter le rapport CSV</button></div>
   <div class="status" id="st2" aria-live="polite"></div>
-  <div class="note"><b>Hypothèses de ce prototype.</b> Les situations et leurs dossiers sont des propositions à valider. Les PDF scannés ne sont pas encore lus (la reconnaissance de texte viendra ensuite). Le texte commun à une grande part du lot, comme les mentions légales répétées sur toutes les factures d'un même fournisseur, est ignoré pour juger un doublon : deux factures de mois différents ne sont pas confondues. Pensé pour quelques centaines à quelques milliers de documents par lot.</div>
+  <div class="note"><b>Hypothèses de ce prototype.</b> Les situations et leurs dossiers sont des propositions à valider. Les scans sont lus par reconnaissance de texte : deux scans d'un même papier sont reconnus comme doublons quand la lecture est nette, et ressortent en « à vérifier » quand elle l'est moins. Le texte commun à une grande part du lot, comme les mentions légales répétées sur toutes les factures d'un même fournisseur, est ignoré pour juger un doublon : deux factures de mois différents ne sont pas confondues. Pensé pour quelques centaines à quelques milliers de documents par lot.</div>
 </div></section>
 
 <script src="vendor/jszip.min.js"></script>
@@ -222,6 +224,18 @@ async function pdfText(file){if(!window.pdfjsLib)return pdfNaive(file);
  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,disableFontFace:true,verbosity:0}).promise;let out='';
  for(let i=1;i<=Math.min(pdf.numPages,300);i++){const pg=await pdf.getPage(i),tc=await pg.getTextContent();for(const it of tc.items)out+=it.str+(it.hasEOL?'\n':' ');out+='\n';pg.cleanup()}
  await pdf.destroy();return out}
+/* reconnaissance de texte locale (tesseract.js, modèle français embarqué) */
+let ocrP=null;const OCRP=3;
+const loadJs=src=>new Promise((r,j)=>{const e=document.createElement('script');e.src=src;e.onload=r;e.onerror=()=>j(new Error('Chargement impossible : '+src));document.head.append(e)});
+function ocrWorker(){return ocrP||(ocrP=(async()=>{for(const f of['tesseract.min.js','worker.js','core.js','fra.js'])await loadJs('vendor/ocr/'+f);
+ const url=t=>URL.createObjectURL(new Blob([t],{type:'text/javascript'}));const fra=Uint8Array.from(atob(window.TESS_FRA),c=>c.charCodeAt(0));
+ return Tesseract.createWorker([{code:'fra',data:fra}],1,{workerPath:url(window.TESS_WORKER),corePath:url(window.TESS_CORE)+'#tesseract-core.js',workerBlobURL:false,cacheMethod:'none',langPath:'.'})})().catch(e=>{ocrP=null;throw e}))}
+async function ocrCanvas(cv){const w=await ocrWorker();const r=await w.recognize(cv);return r.data.text||''}
+async function ocrPdf(file,note){const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,verbosity:0}).promise;let out='';const n=Math.min(pdf.numPages,OCRP);
+ for(let i=1;i<=n;i++){note(`page ${i} sur ${n}`);const pg=await pdf.getPage(i),vp0=pg.getViewport({scale:1}),sc=Math.min(2.5,2200/Math.max(vp0.width,vp0.height)),vp=pg.getViewport({scale:sc});
+  const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:cx,viewport:vp}).promise;out+=await ocrCanvas(cv)+'\n';pg.cleanup()}
+ await pdf.destroy();return out}
+async function ocrImage(file){let bm;try{bm=await createImageBitmap(file)}catch(e){return''}const k=Math.min(1,2400/Math.max(bm.width,bm.height)),cv=document.createElement('canvas');cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);bm.close&&bm.close();return ocrCanvas(cv)}
 async function extract(file){const ext=(file.name.split('.').pop()||'').toLowerCase();
  try{
   if(['txt','md','csv','tsv','html','htm','xml','json','rtf','eml'].includes(ext)){let t=await file.text();if(/htm|xml/.test(ext))t=dec(t.replace(/<(script|style)[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]+>/g,' '));if(ext==='rtf')t=t.replace(/\\[a-z]+-?\d* ?|[{}]/g,' ');return t}
@@ -254,7 +268,10 @@ async function addFiles(list){const st=$('#st');let i=0;const known=new Set(docs
  for(const f of list){i++;const path=f.webkitRelativePath||f._path||f.name;if(known.has(path+'|'+f.size+'|'+f.lastModified))continue;if(f.size>MAXO){refus.push(f.name);continue}
   st.textContent=`Lecture ${i} sur ${list.length} : ${f.name}`;
   const d={id:++seq,name:f.name,path,size:f.size,mtime:f.lastModified,file:f,hash:await sha(f),text:''};
-  d.text=(await extract(f)).replace(/[ \t ]+/g,' ').replace(/\n\s*\n+/g,'\n').trim();d.lu=words(d.text).length>=20;profile(d);docs.push(d)}
+  let raw=await extract(f);const ext=(f.name.split('.').pop()||'').toLowerCase();
+  if($('#ocr').checked&&words(raw).length<20&&(ext==='pdf'&&window.pdfjsLib||['jpg','jpeg','png','webp','bmp','gif'].includes(ext))){
+   try{st.textContent=`Lecture ${i} sur ${list.length} : ${f.name}, reconnaissance de texte (le premier lancement prend quelques secondes)`;const t=ext==='pdf'?await ocrPdf(f,m=>st.textContent=`Lecture ${i} sur ${list.length} : ${f.name}, reconnaissance de texte ${m}`):await ocrImage(f);if(words(t).length>words(raw).length){raw=t;d.ocr=1}}catch(e){d.ocrErr=String(e&&e.message||e)}}
+  d.text=(raw).replace(/[ \t ]+/g,' ').replace(/\n\s*\n+/g,'\n').trim();d.lu=words(d.text).length>=20;profile(d);docs.push(d)}
  st.textContent=(docs.length?`${docs.length} documents chargés.`:'')+(refus.length?` ${refus.length} fichier${refus.length>1?'s':''} de plus de 50 Mo ignoré${refus.length>1?'s':''} : ${refus.slice(0,5).join(', ')}${refus.length>5?'…':''}.`:'');run()}
 
 /* ---------- doublons ---------- */
@@ -312,13 +329,13 @@ function render(){const k=kept(),q=k.filter(d=>pathOf(d)[0]===QUAL).length,ec=do
  $('#tree').innerHTML=k.length?ul(tree,[]):'<p class="empty">Déposez des documents pour voir l\'arborescence.</p>';
  const opts=[...new Set([...rules.map(r=>r.path.join(' > ')),...k.map(d=>(d.manual||d.auto).join(' > ')),QUAL])];
  const qs=norm($('#q').value);const rows=k.filter(d=>(!filtre||filtre.every((p,i)=>pathOf(d)[i]===p))&&(!qs||norm(d.name+' '+pathOf(d).join(' ')).includes(qs)));
- $('#tab tbody').innerHTML=rows.length?rows.map(d=>{const cur=(d.manual||d.auto).join(' > ');return`<tr><td><div class="n">${esc(d.name)}</div><div class="p">${esc(firstLine(d)||(/\.pdf$/i.test(d.name)?'PDF sans texte, probablement scanné':'Texte non lu'))}</div></td><td><select data-id="${d.id}" aria-label="Dossier de ${esc(d.name)}">${opts.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('')}</select>${d.manual?'<div class="why">modifié à la main</div>':''}</td><td class="why">${esc(d.why||'')}${d.grp?'<br>'+(d.grp.ids.length-1)+' doublon(s) écarté(s)':''}</td></tr>`}).join(''):'<tr><td colspan="3" class="empty">Aucun document.</td></tr>'}
+ $('#tab tbody').innerHTML=rows.length?rows.map(d=>{const cur=(d.manual||d.auto).join(' > ');return`<tr><td><div class="n">${esc(d.name)}</div><div class="p">${esc(firstLine(d)||(/\.pdf$/i.test(d.name)?'PDF sans texte lisible':'Texte non lu'))}</div></td><td><select data-id="${d.id}" aria-label="Dossier de ${esc(d.name)}">${opts.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('')}</select>${d.manual?'<div class="why">modifié à la main</div>':''}</td><td class="why">${esc(d.why||'')}${d.ocr?'<br>lu par reconnaissance de texte':''}${d.ocrErr?'<br>reconnaissance de texte impossible ici':''}${d.grp?'<br>'+(d.grp.ids.length-1)+' doublon(s) écarté(s)':''}</td></tr>`}).join(''):'<tr><td colspan="3" class="empty">Aucun document.</td></tr>'}
 const fmtS=n=>n<1024?n+' o':n<1048576?Math.round(n/1024)+' Ko':(n/1048576).toFixed(1)+' Mo';
 
 /* ---------- export ---------- */
 const csvC=v=>{v=String(v??'');return/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 function rapport(){const L=[['Fichier','Chemin d origine','Taille (octets)','Empreinte SHA-256','Texte lu','Statut','Doublon de','Similarité','Dossier proposé','Indices','Titre détecté']];
- for(const d of docs){const keep=d.dupOf?docs.find(x=>x.id===d.dupOf):null;L.push([d.name,d.path,d.size,d.hash,d.lu?'oui':'non',d.dupOf?'Doublon écarté':(revs.some(r=>r.a===d||r.b===d)?'Retenu, version à vérifier':'Retenu'),keep?keep.path:'',d.grp&&!d.grp.ident?Math.round(d.grp.sim*100)+' %':(d.grp?'100 %':''),d.dupOf?'':pathOf(d).join(' > '),d.why||'',firstLine(d)])}
+ for(const d of docs){const keep=d.dupOf?docs.find(x=>x.id===d.dupOf):null;L.push([d.name,d.path,d.size,d.hash,d.lu?(d.ocr?'oui, par reconnaissance':'oui'):'non',d.dupOf?'Doublon écarté':(revs.some(r=>r.a===d||r.b===d)?'Retenu, version à vérifier':'Retenu'),keep?keep.path:'',d.grp&&!d.grp.ident?Math.round(d.grp.sim*100)+' %':(d.grp?'100 %':''),d.dupOf?'':pathOf(d).join(' > '),d.why||'',firstLine(d)])}
  return'﻿'+L.map(r=>r.map(csvC).join(';')).join('\r\n')}
 const dlP=window.claude&&window.claude.use?window.claude.use('downloads').catch(()=>null):Promise.resolve(undefined);
 async function save(name,blob,st){const dl=await dlP;
@@ -360,7 +377,7 @@ function exemple(){
 $('#prof').innerHTML=Object.entries(PROFILS).map(([k,p])=>`<option value="${k}">${esc(p.nom)}</option>`).join('');
 const setProf=()=>{$('#rules').value=PROFILS[$('#prof').value].r;manualReset();run()};const manualReset=()=>{for(const d of docs)d.manual=null;filtre=null};
 $('#prof').onchange=setProf;$('#bReset').onclick=setProf;$('#bRules').onclick=()=>{manualReset();run()};
-$('#seuil').oninput=()=>{$('#seuilV').textContent=$('#seuil').value+' %'};$('#seuil').onchange=run;$('#annee').onchange=render;
+$('#seuil').oninput=()=>{$('#seuilV').textContent=$('#seuil').value+' %'};$('#seuil').onchange=run;$('#annee').onchange=render;try{const o=localStorage.getItem('assain-ocr');if(o!==null)$('#ocr').checked=o==='1'}catch(e){}$('#ocr').onchange=()=>{try{localStorage.setItem('assain-ocr',$('#ocr').checked?'1':'0')}catch(e){}};
 $('#inF').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};$('#inD').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
 $('#bEx').onclick=()=>addFiles(exemple());$('#bClr').onclick=()=>{docs=[];refus=[];manualKeep.clear();filtre=null;$('#st').textContent='';run()};
 $('#dups').onchange=e=>{if(e.target.type!=='radio')return;const id=+e.target.value,g=docs.find(d=>d.id===id).grp;for(const i of g.ids)manualKeep.delete(i);manualKeep.add(id);run()};

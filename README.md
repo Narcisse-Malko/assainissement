@@ -19,7 +19,8 @@ Télécharger le dépôt (bouton Code puis Download ZIP), le décompresser, puis
 
 ## Limites connues
 
-- Les PDF scannés (images sans texte) et les anciens formats `.doc`, `.xls`, `.ppt` ne sont comparés qu'à l'identique : leur texte n'est pas lu. La reconnaissance de texte (OCR) locale est la prochaine étape.
+- Les PDF scannés et les photos de documents (JPG, PNG, WebP) sont lus par reconnaissance de texte en français, sur la machine, sur leurs trois premières pages. Comptez quelques secondes par page. L'option se désactive dans l'outil.
+- Les anciens formats `.doc`, `.xls`, `.ppt` ne sont comparés qu'à l'identique : leur texte n'est pas lu.
 - Le texte commun à une grande partie du lot (mentions légales d'un même fournisseur, gabarit commun) est ignoré pour juger un doublon, afin de ne pas confondre deux factures de mois différents.
 - Pensé pour quelques centaines à quelques milliers de documents par lot.
 
@@ -27,3 +28,4 @@ Télécharger le dépôt (bouton Code puis Download ZIP), le décompresser, puis
 
 - [JSZip](https://stuk.github.io/jszip/) 3.10, licence MIT ou GPLv3 (`vendor/LICENSE-jszip.md`).
 - [pdf.js](https://mozilla.github.io/pdf.js/) 3.11.174, licence Apache 2.0 (`vendor/LICENSE-pdfjs`).
+- [tesseract.js](https://github.com/naptha/tesseract.js) 5.1.1 et tesseract.js-core 5.1.1, licence Apache 2.0, avec le modèle français `4.0.0_best_int` de `@tesseract.js-data/fra` (`vendor/ocr/`). Le worker, le moteur WebAssembly et le modèle sont emballés dans des fichiers `.js` pour fonctionner en ouvrant `index.html` directement, sans serveur. Le worker contient une correction d'une ligne (nom de langue pour des données fournies en mémoire).
