@@ -199,6 +199,9 @@ Attestation de droits santé | sante | attestation de droits, carte vitale, assu
 Décompte de remboursement santé | sante | décompte, remboursement, part mutuelle, part assurance maladie, complémentaire santé
 Ordonnance | sante | ordonnance, posologie, comprimé, à renouveler
 Compte rendu médical | sante | compte rendu, examen clinique, radiologie, analyses médicales, laboratoire
+CV | carriere | curriculum vitae, CV, expérience professionnelle, expériences professionnelles, parcours professionnel, compétences, compétences clés, centres d'intérêt, loisirs, langues, permis B, formation et diplômes
+Lettre de motivation | carriere | lettre de motivation, ma candidature, je me permets, vous proposer mes services, votre offre d'emploi, entretien, poste de
+Attestation de formation | carriere | attestation de formation, certificat de formation, attestation de fin de formation, a suivi la formation, heures de formation
 Bulletin de salaire | salaire | bulletin de salaire, bulletin de paie, salaire brut, net à payer, cotisations salariales
 Contrat de travail | emploi | contrat de travail, période d'essai, durée du travail, rémunération brute, CDI, CDD
 Attestation employeur ou France Travail | emploi | attestation employeur, France Travail, Pôle emploi, allocation d'aide au retour à l'emploi, ARE
@@ -214,15 +217,15 @@ Facture émise à un client | pro_fact | TVA non applicable, article 293 B, cond
 Déclaration URSSAF | pro_urssaf | URSSAF, déclaration de chiffre d'affaires, cotisations sociales, micro-entrepreneur, auto-entrepreneur
 Devis ou contrat client | pro_contrat | devis, bon pour accord, contrat de prestation, conditions générales de vente`;
 const DOM={identite:"Identité et état civil > Pièces d'identité",etatcivil:"Identité et état civil > État civil",diplomes:"Études et diplômes > Diplômes et relevés de notes",scolarite:"Études et diplômes > Scolarité",
- impots:"Impôts",banque:"Banque et crédits",logement:"Logement",energie:"Énergie, eau et télécoms",assurance:"Assurances",sante:"Santé",salaire:"Travail > Bulletins de salaire",emploi:"Travail > Contrats et attestations",
+ impots:"Impôts",banque:"Banque et crédits",logement:"Logement",energie:"Énergie, eau et télécoms",assurance:"Assurances",sante:"Santé",salaire:"Travail > Bulletins de salaire",emploi:"Travail > Contrats et attestations",carriere:"Travail > CV et candidatures",
  vehicule:"Véhicule",achats:"Achats et garanties",famille:"Famille et aides",retraite:"Retraite",pro_fact:"Travail > Activité indépendante",pro_urssaf:"Travail > Activité indépendante",pro_contrat:"Travail > Activité indépendante"};
 const table=(map,pre='')=>NATURES.split('\n').map(l=>{const[n,dm,k]=l.split('|').map(x=>x.trim());const path=map[dm]||(pre+DOM[dm]);return`${n} | ${path} | ${k}`}).join('\n');
 const PROFILS={
  foyer:{nom:"Particulier ou foyer",d:"Un dossier par grand domaine de la vie courante.",r:table({})},
  famille:{nom:"Famille avec enfants",d:"Comme un foyer, avec un dossier dédié aux enfants.",r:table({scolarite:"Enfants > Scolarité",famille:"Enfants > Aides et allocations",etatcivil:"Famille et état civil"})},
- etudiant:{nom:"Étudiant",d:"Études, bourses et premier logement au premier plan.",r:table({diplomes:"Études > Diplômes et relevés de notes",scolarite:"Études > Inscriptions et scolarité",famille:"Bourses et aides",salaire:"Jobs et stages",emploi:"Jobs et stages",banque:"Banque"})},
+ etudiant:{nom:"Étudiant",d:"Études, bourses et premier logement au premier plan.",r:table({diplomes:"Études > Diplômes et relevés de notes",scolarite:"Études > Inscriptions et scolarité",famille:"Bourses et aides",salaire:"Jobs et stages",emploi:"Jobs et stages",carriere:"Jobs et stages > CV et candidatures",banque:"Banque"})},
  independant:{nom:"Indépendant ou micro-entrepreneur",d:"Activité professionnelle et vie personnelle dans deux branches séparées.",r:table({pro_fact:"Activité pro > Factures clients",pro_urssaf:"Activité pro > URSSAF et cotisations",pro_contrat:"Activité pro > Devis et contrats"},'Personnel > ')},
- retraite:{nom:"Retraité",d:"Retraite, santé et famille mises en avant.",r:table({retraite:"Retraite et pensions",salaire:"Carrière > Bulletins de salaire",emploi:"Carrière > Contrats et attestations",etatcivil:"Famille et succession"})},
+ retraite:{nom:"Retraité",d:"Retraite, santé et famille mises en avant.",r:table({retraite:"Retraite et pensions",salaire:"Carrière > Bulletins de salaire",emploi:"Carrière > Contrats et attestations",carriere:"Carrière > CV et formations",etatcivil:"Famille et succession"})},
  auto:{nom:"Déduit des documents (sans règles)",d:"Un dossier par titre de document rencontré au moins deux fois. Utile pour découvrir un lot inconnu.",r:''}
 };
 
@@ -405,6 +408,7 @@ function exemple(){
  F('Papiers/Acte naissance Lea.txt',`EXTRAIT D'ACTE DE NAISSANCE AVEC FILIATION\nMairie de Nantes, service de l'état civil. Le 22/02/2016 est née Léa Martin, de sexe féminin, fille de Paul Martin et de Claire Martin.\nExtrait délivré le 05/09/2025 par l'officier de l'état civil, conforme aux registres.`,'2025-09-06'),
  F('Études/Diplome licence Claire.txt',`RÉPUBLIQUE FRANÇAISE\nMINISTÈRE DE L'ENSEIGNEMENT SUPÉRIEUR\nDIPLÔME NATIONAL DE LICENCE\nVu le code de l'éducation, le diplôme de Licence mention Droit, conférant le grade de licence, est décerné à Claire Martin, née le 14/05/1988 à Rennes, au titre de l'année universitaire 2009-2010.\nFait à Rennes, le 15/12/2010.`,'2011-01-04'),
  F('Études/Attestation reussite BAC.txt',`ATTESTATION DE RÉUSSITE AU DIPLÔME\nLe recteur de l'académie de Rennes atteste que Claire Martin a été déclarée admise au baccalauréat général, session 2006, avec la mention assez bien. Cette attestation provisoire est délivrée en attendant le diplôme définitif.`,'2006-07-10'),
+ F('Mails/Claire_Martin_2025.txt',`Claire MARTIN\nAssistante administrative et juridique\n8 allée des Lilas, 44000 Nantes. Permis B.\nEXPÉRIENCES PROFESSIONNELLES\n2019 à aujourd'hui : assistante administrative, Atelier Exemple, Nantes. Gestion des dossiers clients, facturation, accueil.\n2011 à 2019 : assistante juridique dans un cabinet d'avocats, Rennes.\nFORMATION\n2010 : Licence de droit, Université de Rennes.\nCOMPÉTENCES\nPack bureautique, rédaction, gestion d'agenda, anglais courant.\nCENTRES D'INTÉRÊT\nRandonnée, lecture, bénévolat associatif.`,'2025-01-15'),
  F('Bureau/Liste de courses.txt',`Pain, lait, œufs, tomates, pâtes, café, lessive, piles pour la télécommande. Penser à appeler le plombier pour le robinet de la salle de bains et à réserver le restaurant pour samedi soir.`,'2025-11-20'),
  F('Photos/Scan carte identite.jpg',img,'2024-01-12'),F('Téléchargements/Scan carte identite (1).jpg',img,'2024-01-30')]}
 
