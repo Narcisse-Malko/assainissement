@@ -105,12 +105,12 @@ button.lnk{min-height:32px;padding:0 10px;font-size:13px;margin-top:4px;border-r
       <div class="drop" id="drop">
         <p>Glissez ici des fichiers ou un dossier entier</p>
         <div class="row">
-          <label class="btn" style="display:inline-flex;align-items:center">Choisir des fichiers<input type="file" id="inF" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.xlsm,.ppt,.pptx,.odt,.ods,.odp,.txt,.csv,.jpg,.jpeg,.png,.webp"></label>
+          <label class="btn" style="display:inline-flex;align-items:center">Choisir des fichiers<input type="file" id="inF" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.xlsm,.ppt,.pptx,.odt,.ods,.odp,.txt,.csv,.jpg,.jpeg,.png,.webp,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.wma,.mp4,.m4v,.mov,.avi,.mkv,.webm,.wmv,.mpg,.mpeg,.3gp"></label>
           <label class="btn" style="display:inline-flex;align-items:center">Choisir un dossier<input type="file" id="inD" webkitdirectory multiple></label>
           <button id="bEx">Jeu d'exemple</button>
           <button id="bClr">Vider</button>
         </div>
-        <p class="hint" style="margin-top:10px">PDF, Word, Excel, PowerPoint et photos de documents, 50 Mo au plus par fichier. Les anciens formats (.doc, .xls, .ppt) sont seulement comparés à l'identique.</p>
+        <p class="hint" style="margin-top:10px">PDF, Word, Excel, PowerPoint, photos de documents, fichiers audio et vidéo (rangés dans « Musique » et « Vidéos »), 50 Mo au plus par document et 500 Mo par fichier audio ou vidéo. Les anciens formats (.doc, .xls, .ppt) sont seulement comparés à l'identique.</p>
       </div>
       <div class="status" id="st" aria-live="polite"></div>
     </div>
@@ -200,17 +200,17 @@ const QUAL='À qualifier';
    les sigles en MAJUSCULES sont cherchés en mot entier, le reste sans accents ni casse. */
 const NATURES=`Carte nationale d'identité | identite | carte nationale d'identité, carte d'identité, identity card, /IDFRA/, nationalité française, signature du titulaire, carte valable jusqu'au
 Passeport | identite | passeport, passport, /P<FRA/, autorité de délivrance, type P, code du pays
-Titre de séjour | identite | titre de séjour, residence permit, carte de résident, carte de séjour, récépissé de demande de titre, autorisation provisoire de séjour, carte de séjour pluriannuelle
+Titre de séjour | identite | titre de séjour, residence permit, carte de résident, carte de séjour, récépissé de demande de titre, autorisation provisoire de séjour, carte de séjour pluriannuelle, visa long séjour valant titre de séjour, bureau des étrangers, remise de titre, demande de renouvellement de titre
 Permis de conduire | vehicule | permis de conduire, driving licence, catégories du permis, /4a./, /4b./, /AM/B1/
 Attestation d'hébergement | identite | attestation d'hébergement, certifie héberger, atteste héberger, justificatif de domicile, héberger à mon domicile
 Carte électorale | citoyen | carte électorale, carte d'électeur, bureau de vote, liste électorale, scrutin
 Certificat JDC | citoyen | journée défense et citoyenneté, JDC, certificat individuel de participation, attestation de recensement
 Extrait de casier judiciaire | citoyen | casier judiciaire, bulletin n° 3, relevé des condamnations
-Acte de naissance | etatcivil | acte de naissance, extrait d'acte de naissance, copie intégrale, avec filiation, ~est née, ~est né, naissance de
+Acte de naissance | etatcivil | acte de naissance, extrait d'acte de naissance, copie intégrale, avec filiation, ~est née, ~est né, naissance de, déclaration de naissance
 Acte de mariage | etatcivil | acte de mariage, ont contracté mariage, se sont mariés, mariage célébré, extrait d'acte de mariage
 Acte de décès | etatcivil | acte de décès, est décédé, est décédée, certificat de décès, du défunt, de la défunte
 Livret de famille | etatcivil | livret de famille, ~époux, ~épouse, mariage célébré
-Convention de PACS | etatcivil | pacte civil de solidarité, PACS, partenaires, convention de pacs, déclaration conjointe
+Convention de PACS | etatcivil | pacte civil de solidarité, PACS, ~partenaires, convention de pacs, déclaration conjointe
 Contrat de mariage | etatcivil | contrat de mariage, régime matrimonial, séparation de biens, communauté réduite aux acquêts, futurs époux
 Jugement de divorce | famille_j | jugement de divorce, prononce le divorce, divorce par consentement mutuel, convention de divorce, juge aux affaires familiales
 Pension alimentaire | famille_j | pension alimentaire, contribution à l'entretien et à l'éducation, ARIPA, intermédiation financière
@@ -223,15 +223,16 @@ Testament | succession | testament, dernières volontés, je lègue, légataire,
 Acte de notoriété ou succession | succession | acte de notoriété, déclaration de succession, dévolution successorale, héritiers, succession de
 Donation | succession | donation, donataire, donataires, donateur, donateurs, donation-partage, nue-propriété
 Diplôme | diplomes | diplôme national, diplôme du, est décerné, est conféré, grade de licence, grade de master, diplôme d'état, certificat d'aptitude professionnelle, le recteur de l'académie, vu le code de l'éducation
-Attestation de réussite | diplomes | attestation de réussite, a obtenu le diplôme, déclaré admis, déclarée admise, attestation provisoire, dans l'attente du diplôme, président du jury
-Relevé de notes | diplomes | relevé de notes, moyenne générale, crédits ECTS, ECTS, note obtenue, unités d'enseignement, UE1, ~coefficient, ~semestre
-Certificat de scolarité | scolarite | certificat de scolarité, est inscrit, est inscrite, année scolaire, année universitaire, certificat d'inscription, ~l'élève
-Bulletin scolaire | scolarite | bulletin scolaire, bulletin trimestriel, bulletin du, professeur principal, conseil de classe, appréciation générale, ~trimestre
-Inscription et carte étudiante | scolarite | inscription administrative, carte étudiante, CVEC, contribution vie étudiante et de campus, attestation d'acquittement, carte d'étudiant
-Convention ou attestation de stage | scolarite | convention de stage, attestation de stage, stagiaire, tuteur de stage, gratification de stage, organisme d'accueil
+Attestation de réussite | diplomes | attestation de réussite, a obtenu le diplôme, déclaré admis, déclarée admise, attestation provisoire, dans l'attente du diplôme, président du jury, a subi avec succès, a passé avec succès, attestation de licence, attestation du baccalauréat, attestation de diplôme, ~baccalauréat, ~a obtenu
+Relevé de notes | diplomes | relevé de notes, moyenne générale, crédits ECTS, ECTS, note obtenue, unités d'enseignement, UE1, ~coefficient, ~semestre, notes et résultats, détail des notes, relevé de notes des partiels, office du baccalauréat
+Certificat de scolarité | scolarite | certificat de scolarité, est inscrit, est inscrite, ~année scolaire, ~année universitaire, certificat d'inscription, ~l'élève, attestation de scolarité, régulièrement inscrit, a été étudiant
+Bulletin scolaire | scolarite | bulletin scolaire, bulletin trimestriel, bulletin du, professeur principal, conseil de classe, appréciation générale, ~trimestre, bulletin de notes, bulletin du premier semestre, bulletin du second semestre, bulletin du premier trimestre, bulletin du deuxième trimestre, bulletin du troisième trimestre
+Inscription et carte étudiante | scolarite | inscription administrative, carte étudiante, CVEC, contribution vie étudiante et de campus, attestation d'acquittement, carte d'étudiant, attestation d'admission, lettre d'admission, rentrée universitaire, numéro de candidat, réinscription, fin de l'inscription, attestation de contribution de vie étudiante
+Convention ou attestation de stage | scolarite | convention de stage, attestation de stage, stagiaire, tuteur de stage, gratification de stage, organisme d'accueil, attestation de fin de stage, stage académique, stage canonique, a effectué un stage, a fait son stage
 Cantine et périscolaire | scolarite | restauration scolaire, cantine, périscolaire, accueil de loisirs, garderie, accueils du soir, repas
 Assurance scolaire | assurance | assurance scolaire, activités scolaires et extrascolaires, extrascolaire, individuelle accident
-Bourse d'études | aides | bourse sur critères sociaux, notification de bourse, notification conditionnelle, CROUS, dossier social étudiant, échelon
+Bourse d'études | aides | bourse sur critères sociaux, notification de bourse, notification conditionnelle, CROUS, dossier social étudiant, échelon, demande d'aide, direction vie de campus, aide spécifique, aide financière, fonds de solidarité
+Cours et travaux universitaires | etudes_trav | devoir maison, ~devoir, exemplier, bibliographie, bibliographie indicative, syllabus, plan du cours, ~cours, ~séance, exposé, commentaire de texte, dissertation, mémoire de fin de cycle, mémoire de master, mini-mémoire, mini mémoire, projet de thèse, sous la direction de, problématique, introduction générale, conclusion générale, emploi du temps, programme des études, ~introduction, ~conclusion, ~sujet, certificat d'analyse, similitudes
 CV | carriere | curriculum vitae, CV, expérience professionnelle, expériences professionnelles, ~expériences, parcours professionnel, ~compétences, centres d'intérêt, ~loisirs, ~langues, ~formation, ~diplômes
 Lettre de motivation | carriere | candidature, je me tiens à votre disposition, lettre de motivation, ma candidature, je me permets de vous adresser, votre offre d'emploi, ~offre d'emploi, pour un entretien, au poste de, candidature spontanée, rejoindre votre, ~cordialement
 Attestation de formation | carriere | attestation de formation, certificat de formation, attestation de fin de formation, a suivi la formation, heures de formation, organisme de formation
@@ -239,12 +240,12 @@ Compte personnel de formation | carriere | compte personnel de formation, CPF, m
 Bulletin de salaire | salaire | bulletin de salaire, bulletin de paie, salaire de base, salaire brut, total brut, net à payer, net imposable, cotisations salariales
 Contrat de travail | emploi | contrat de travail, période d'essai, durée du travail, rémunération brute, CDI, CDD, contrat à durée indéterminée, contrat à durée déterminée, heures hebdomadaires
 Avenant ou promesse d'embauche | emploi | avenant au contrat de travail, promesse d'embauche, votre engagement au poste, lettre d'engagement
-Certificat de travail ou solde de tout compte | emploi | certificat de travail, solde de tout compte, a été employé, a été employée, reçu pour solde, en qualité de
+Certificat de travail ou solde de tout compte | emploi | certificat de travail, solde de tout compte, a été employé, a été employée, reçu pour solde, en qualité de, attestation d'emploi, attestation de travail
 Rupture du contrat de travail | emploi | rupture conventionnelle, lettre de licenciement, licenciement, démission, entretien préalable, homologation, indemnité spécifique de rupture
 Attestation employeur France Travail | chomage | attestation employeur, destinée à France Travail, motif de la rupture, salaires des 12 derniers mois
 Notification France Travail | chomage | France Travail, Pôle emploi, allocation d'aide au retour à l'emploi, ARE, notification de décision, durée d'indemnisation, montant journalier, avis de situation France Travail
 Arrêt de travail et indemnités journalières | sante | arrêt de travail, avis d'arrêt de travail, indemnités journalières, arrêt initial, prolongation, attestation de salaire
-Épargne salariale | epargne | épargne salariale, intéressement, participation, plan d'épargne entreprise, PEE, PERCO, PERCOL, avoirs
+Épargne salariale | epargne | épargne salariale, intéressement, ~participation, plan d'épargne entreprise, PEE, PERCO, PERCOL, ~avoirs
 Emploi à domicile CESU ou Pajemploi | domicile | CESU, chèque emploi service universel, Pajemploi, assistante maternelle, emploi à domicile, salarié à domicile, heures d'accueil
 Avis d'impôt sur le revenu | impots | avis d'impôt, impôt sur le revenu net, revenu fiscal de référence, nombre de parts, reste à payer, direction générale des finances publiques
 Avis de situation déclarative | impots | situation déclarative, avis de situation déclarative, ASDIR, atteste du dépôt de votre déclaration
@@ -254,11 +255,12 @@ Avis de taxe d'habitation | impots | taxe d'habitation, résidences secondaires,
 Prélèvement à la source | impots | taux de prélèvement, prélèvement à la source, taux personnalisé, acomptes, taux individualisé
 Reçu fiscal de don | impots | reçu au titre des dons, reçu fiscal, intérêt général, article 200, 238 bis, cerfa 11580, réduction d'impôt, montant du don
 Attestation fiscale | impots | attestation fiscale, crédit d'impôt, frais de garde, services à la personne, sommes versées au titre de
-Courrier des impôts | impots | DGFIP, finances publiques, centre des finances publiques, service des impôts des particuliers, impots.gouv
+Courrier des impôts | impots | DGFIP, finances publiques, centre des finances publiques, service des impôts des particuliers, impots.gouv, timbres fiscaux, timbre fiscal
 Relevé de compte | comptes | relevé de compte, solde créditeur, solde débiteur, ancien solde, nouveau solde, ~opérations, compte courant, ~virement, ~prélèvement, extrait de compte, solde au, ~débits, ~crédits, ~solde
-Relevé d'identité bancaire | comptes | relevé d'identité bancaire, RIB, IBAN, BIC, titulaire du compte, domiciliation
+Attestation bancaire | comptes | attestation de virement irrévocable, virement irrévocable, attestation bancaire, attestation de solde, attestation de compte, ~nous soussignée, ~certifions
+Relevé d'identité bancaire | comptes | relevé d'identité bancaire, RIB, ~IBAN, ~BIC, titulaire du compte, domiciliation, ce relevé est destiné à être remis
 Mandat de prélèvement SEPA | comptes | mandat de prélèvement SEPA, référence unique du mandat, RUM, identifiant créancier SEPA, ICS, formulaire de mandat
-Convention de compte et carte | comptes | convention de compte, conditions tarifaires, contrat carte, tarifs des services bancaires, conditions générales de banque
+Convention de compte et carte | comptes | convention de compte, conditions tarifaires, contrat carte, tarifs des services bancaires, conditions générales de banque, dossier d'ouverture de compte, ouverture de compte, demande d'ouverture
 Offre ou contrat de prêt | credits | offre de prêt, taux annuel effectif global, TAEG, capital emprunté, prêt immobilier, taux nominal, durée du prêt
 Tableau d'amortissement | credits | tableau d'amortissement, échéancier de prêt, capital restant dû, capital amorti, échéance n°, intérêts
 Crédit à la consommation | credits | crédit à la consommation, crédit renouvelable, prêt personnel, offre de contrat de crédit, taux débiteur, délai de rétractation
@@ -282,25 +284,25 @@ Autorisation d'urbanisme | travaux | permis de construire, déclaration préalab
 Facture d'énergie | energie | électricité, facture d'électricité, ~gaz naturel, kWh, point de livraison, PDL, PCE, puissance souscrite, heures creuses, option base, kVA
 Échéancier ou contrat d'énergie | energie | échéancier, échéancier de paiement, mensualisation, contrat de gaz, contrat d'électricité, offre de fourniture, ~régularisation
 Facture d'eau | energie | facture d'eau, consommation d'eau, eau potable, assainissement, eaux usées, m3, index ancien, index nouveau
-Facture internet ou téléphone | telecom | facture mobile, ~forfait, hors forfait, abonnement internet, ligne fixe, ~fibre, ~box, numéro de ligne, ~communications, ~Go, téléphone fixe, appels illimités, abonnement fibre, ~téléphone
+Facture internet ou téléphone | telecom | facture mobile, ~forfait, hors forfait, abonnement internet, ligne fixe, ~fibre, ~box, numéro de ligne, ~communications, / Go /, téléphone fixe, appels illimités, abonnement fibre, ~téléphone
 Contrat ou résiliation télécom | telecom | ~résiliation, confirmation de résiliation, portabilité, RIO, ~opérateur, engagement de 12 mois, engagement de 24 mois
 Chèque énergie | aides | chèque énergie, chequeenergie
 Attestation d'assurance | assurance | attestation d'assurance, l'assureur certifie, est titulaire d'un contrat, responsabilité civile, garantissant, attestation habitation
-Contrat ou avis d'échéance d'assurance | assurance | avis d'échéance, cotisation annuelle, conditions particulières, multirisque habitation, assurance habitation, ~contrat d'assurance
+Contrat ou avis d'échéance d'assurance | assurance | avis d'échéance, cotisation annuelle, conditions particulières, multirisque habitation, assurance habitation, ~contrat d'assurance, dispositions générales, document d'information sur le produit d'assurance, conditions générales, code des assurances, ~assureur, ~garanties
 Assurance auto | assurance | mémo véhicule assuré, carte verte, certificat international d'assurance, coefficient de réduction-majoration, bonus-malus, relevé d'information, assurance auto
 Déclaration de sinistre | assurance | déclaration de sinistre, ~sinistre, dégât des eaux, date du sinistre, ~dommages, rapport d'expertise, ~origine
-Constat amiable | assurance | constat amiable, constat européen d'accident, véhicule A, véhicule B, croquis de l'accident, circonstances
+Constat amiable | assurance | constat amiable, constat européen d'accident, véhicule A, véhicule B, croquis de l'accident, ~circonstances
 Attestation de droits santé | sante | attestation de droits, ~assurance maladie, CPAM, caisse primaire, numéro de sécurité sociale, bénéficiaires rattachés, carte vitale, complémentaire santé solidaire
 Carte de mutuelle ou tiers payant | sante | carte de tiers payant, tiers payant, numéro d'adhérent, organisme complémentaire, AMC, carte mutuelle, ~mutuelle
 Décompte de remboursement santé | sante | relevé de remboursements, décompte, ~remboursé, ~remboursement, part mutuelle, ~sécurité sociale, soins du
-Ordonnance | sante | ordonnance, posologie, comprimé, comprimés, ~matin et soir, ~pendant, à renouveler, médecin généraliste, gélule, sirop, si fièvre, si douleur, fois par jour, gélules, sachets, ~pédiatre, ~médecin
+Ordonnance | sante | ordonnance, posologie, comprimé, comprimés, ~matin et soir, ~pendant, ~à renouveler, médecin généraliste, gélule, sirop, si fièvre, si douleur, fois par jour, gélules, sachets, ~pédiatre, ~médecin
 Compte rendu médical | sante | ~compte rendu, échographie, radiographie, IRM, ~scanner, ~examen, ~conclusion, ~indication, radiologue, compte rendu opératoire, compte rendu de consultation
 Résultats d'analyses | sante | résultats d'analyses, laboratoire de biologie médicale, valeurs de référence, hémoglobine, glycémie, cholestérol, hémogramme, numération formule sanguine, biologie, leucocytes, plaquettes, ferritine, compte rendu de biologie
 Certificat médical | sante | certificat médical, certifie avoir examiné, contre-indication, aucune contre-indication, apte
-Carnet de vaccination | sante | vaccination, vaccin, certificat de vaccination, carnet de santé, rappel, injection
+Carnet de vaccination | sante | vaccination, vaccin, certificat de vaccination, carnet de santé, ~rappel, injection
 Facture ou devis de soins | sante | devis pour équipement d'optique, devis dentaire, verres, monture, prothèse, facture d'hospitalisation, forfait journalier, note d'honoraires, dépassement d'honoraires, prise en charge complémentaire
 Handicap et MDPH | aides | MDPH, maison départementale des personnes handicapées, CDAPH, AAH, allocation aux adultes handicapés, carte mobilité inclusion, taux d'incapacité
-Attestation CAF | aides | CAF, caisse d'allocations familiales, allocations familiales, attestation de paiement, quotient familial, numéro allocataire, aide personnalisée au logement, APL, MSA
+Attestation CAF | aides | Caf, caisse d'allocations familiales, allocations familiales, attestation de paiement, quotient familial, numéro allocataire, aide personnalisée au logement, APL, MSA, emplacement réservé à la caf, vos prestations caf, aide au logement, allocataire
 RSA ou prime d'activité | aides | revenu de solidarité active, RSA, prime d'activité, déclaration trimestrielle de ressources
 Carte grise | vehicule | certificat d'immatriculation, carte grise, /C.1/, /D.1/, /D.2/, /J.1/, puissance fiscale
 Certificat de cession | vehicule | déclaration de cession, certificat de cession, cerfa 15776, céder le véhicule, ancien propriétaire
@@ -312,17 +314,20 @@ Bon de commande ou de livraison | achats | confirmation de commande, bon de comm
 Garantie et notice | achats | certificat de garantie, ~garantie, garanti 2 ans, extension de garantie, garantie légale, numéro de série, notice d'utilisation, mode d'emploi
 Avoir ou remboursement d'achat | achats | facture d'avoir, avoir n°, bon de retour, remboursement de votre commande, note de crédit
 Billet ou réservation de voyage | voyages | carte d'embarquement, boarding pass, billet électronique, e-billet, confirmation de réservation, numéro de réservation, ~vol, ~porte, ~embarquement, ~siège, ~hôtel, ~nuits, référence de dossier, billet de train, ~train, ~place, ~voiture
-Visa ou autorisation de voyage | voyages | visa, ESTA, electronic system for travel authorization, autorisation de voyage, eTA, demande de visa
+Visa ou autorisation de voyage | voyages | visa, ESTA, electronic system for travel authorization, autorisation de voyage, demande de visa, ~campus france
 Carte européenne d'assurance maladie | voyages | carte européenne d'assurance maladie, CEAM
-Abonnement ou adhésion | loisirs | bulletin d'adhésion, ~adhésion, association loi 1901, ~licence, cotisation annuelle, carte de membre, ~saison
+Abonnement ou adhésion | loisirs | bulletin d'adhésion, ~adhésion, association loi 1901, ~licence, cotisation annuelle, carte de membre, ~saison, attestation d'appartenance, ~est membre
 Abonnement transport | loisirs | abonnement transport, transports en commun, Navigo, titre de transport, carte de transport, abonnement annuel
 Documents d'animal | animaux | vétérinaire, clinique vétérinaire, carnet de vaccination de l'animal, I-CAD, puce électronique, espèce canine, espèce féline, ~chien, ~chat, passeport pour animal de compagnie, certificat d'identification, transpondeur, ~identification
 Relevé de carrière | retraite | relevé de carrière, relevé individuel de situation, trimestres validés, ~trimestres, estimation indicative globale, info-retraite, salaires reportés, relevé de situation individuelle, tous vos régimes, ~points
 Notification de pension de retraite | retraite | notification de retraite, pension de retraite, retraite de base, retraite complémentaire, ~AGIRC-ARRCO, CNAV, caisse nationale d'assurance vieillesse, attestation de paiement de pension
 Facture émise à un client | pro_fact | TVA non applicable, article 293 B, entrepreneur individuel, ~émetteur, ~client, paiement à 30 jours, ~SIRET, ~facture n°
-Déclaration URSSAF | pro_urssaf | URSSAF, déclaration de chiffre d'affaires, chiffre d'affaires déclaré, cotisations sociales, micro-entrepreneur, auto-entrepreneur
+Déclaration URSSAF | pro_urssaf | Urssaf, déclaration de chiffre d'affaires, chiffre d'affaires déclaré, cotisations sociales, micro-entrepreneur, auto-entrepreneur, chiffre d'affaires, micro-social, attestation de vigilance, attestation d'affiliation, travailleur indépendant, aide à la création et à la reprise d'une entreprise, ACRE
 Extrait Kbis ou avis INSEE | pro_urssaf | Kbis, extrait d'immatriculation, avis de situation au répertoire SIRENE, SIRENE, SIREN, INSEE, activité principale exercée
 Devis émis ou contrat client | pro_contrat | conditions générales de vente, contrat de prestation, devis émis, proposition commerciale
+Livre ou article | lectures | ISBN, copyright, tous droits réservés, all rights reserved, University Press, presses universitaires, translated by, traduit de, édition critique, table des matières, ~éditions, ~collection, ~chapitre, ~préface
+Musique | musique | partition, partitions, free-scores, arrangeur, ~compositeur, ~chœur
+Vidéos | videos | 
 Courrier divers | courrier | ~objet, ~madame, ~monsieur, ~nous accusons réception, ~veuillez agréer, ~nous vous prions d'agréer, ~salutations distinguées, ~votre courrier`;
 const DOM={identite:"Identité et état civil > Pièces d'identité",citoyen:"Identité et état civil > Citoyenneté",etatcivil:"Identité et état civil > État civil",
  famille_j:"Famille > Couple et enfants",succession:"Famille > Successions et donations",justice:"Justice et litiges",
@@ -332,12 +337,12 @@ const DOM={identite:"Identité et état civil > Pièces d'identité",citoyen:"Id
  location:"Logement > Location",propriete:"Logement > Propriété et copropriété",travaux:"Logement > Travaux et diagnostics",
  energie:"Énergie, eau et télécoms",telecom:"Énergie, eau et télécoms",assurance:"Assurances",sante:"Santé",aides:"Aides et prestations",
  vehicule:"Véhicule",achats:"Achats et garanties",voyages:"Loisirs et voyages > Voyages",loisirs:"Loisirs et voyages > Abonnements et adhésions",animaux:"Animaux",
- retraite:"Retraite",courrier:"Courriers divers",pro_fact:"Travail > Activité indépendante",pro_urssaf:"Travail > Activité indépendante",pro_contrat:"Travail > Activité indépendante"};
+ retraite:"Retraite",etudes_trav:"Études et diplômes > Cours et travaux",lectures:"Livres et documentation",musique:"Musique",videos:"Vidéos",courrier:"Courriers divers",pro_fact:"Travail > Activité indépendante",pro_urssaf:"Travail > Activité indépendante",pro_contrat:"Travail > Activité indépendante"};
 const table=(map,pre='')=>NATURES.split('\n').map(l=>{const[n,dm,k]=l.split('|').map(x=>x.trim());const path=map[dm]||(pre+DOM[dm]);return`${n} | ${path} | ${k}`}).join('\n');
 const PROFILS={
  foyer:{nom:"Particulier ou foyer",d:"Un dossier par grand domaine de la vie courante.",r:table({})},
  famille:{nom:"Famille avec enfants",d:"Comme un foyer, avec un dossier dédié aux enfants.",r:table({scolarite:"Enfants > Scolarité et activités",domicile:"Enfants > Garde et emploi à domicile",aides:"Famille > Aides et prestations"})},
- etudiant:{nom:"Étudiant",d:"Études, bourses et premier logement au premier plan.",r:table({diplomes:"Études > Diplômes et relevés de notes",scolarite:"Études > Inscriptions et scolarité",aides:"Bourses et aides",salaire:"Jobs et stages > Bulletins de salaire",emploi:"Jobs et stages > Contrats",carriere:"Jobs et stages > CV et candidatures",chomage:"Jobs et stages > France Travail",comptes:"Banque",credits:"Banque",epargne:"Banque",location:"Logement",propriete:"Logement",travaux:"Logement"})},
+ etudiant:{nom:"Étudiant",d:"Études, bourses et premier logement au premier plan.",r:table({diplomes:"Études > Diplômes et relevés de notes",scolarite:"Études > Inscriptions et scolarité",etudes_trav:"Études > Cours et travaux",aides:"Bourses et aides",salaire:"Jobs et stages > Bulletins de salaire",emploi:"Jobs et stages > Contrats",carriere:"Jobs et stages > CV et candidatures",chomage:"Jobs et stages > France Travail",comptes:"Banque",credits:"Banque",epargne:"Banque",location:"Logement",propriete:"Logement",travaux:"Logement"})},
  independant:{nom:"Indépendant ou micro-entrepreneur",d:"Activité professionnelle et vie personnelle dans deux branches séparées.",r:table({pro_fact:"Activité pro > Factures clients",pro_urssaf:"Activité pro > URSSAF, INSEE et cotisations",pro_contrat:"Activité pro > Devis et contrats"},'Personnel > ')},
  retraite:{nom:"Retraité",d:"Retraite, santé et transmission mises en avant.",r:table({retraite:"Retraite et pensions",salaire:"Carrière > Bulletins de salaire",emploi:"Carrière > Contrats et attestations",carriere:"Carrière > CV et formations",chomage:"Carrière > France Travail",succession:"Famille et succession > Successions et donations",famille_j:"Famille et succession > Famille"})},
  auto:{nom:"Déduit des documents (sans règles)",d:"Un dossier par titre de document rencontré au moins deux fois. Utile pour découvrir un lot inconnu.",r:''}
@@ -392,6 +397,7 @@ const K=5,NH=64,BANDS=16,R=NH/BANDS;
 const SEEDS=(()=>{let x=12345;const r=()=>(x=Math.imul(x,1103515245)+12345>>>0);return Array.from({length:NH},()=>[r()|1,r()])})();
 function profile(d){const w=words(d.text);d.nw=w.length;const set=new Set();
  if(w.length<K)set.add(h32(w.join(' ')));else for(let i=0;i+K<=w.length;i++)set.add(h32(w.slice(i,i+K).join(' ')));
+ d.refs=new Set((d.text.replace(/\s*([.,\/:-])\s*/g,'$1').match(/\d[\d.,\/:-]*\d/g)||[]).map(x=>x.replace(/\D/g,'')).filter(x=>x.length>=4));/* numéros, dates, montants */
  d.sh=set;const sig=new Uint32Array(NH).fill(0xffffffff);for(const v of set)for(let j=0;j<NH;j++){const x=(Math.imul(v,SEEDS[j][0])+SEEDS[j][1])>>>0;if(x<sig[j])sig[j]=x}d.sig=sig}
 function jac(a,b,bp){const[s,l]=a.size<b.size?[a,b]:[b,a];let n=0,x=0,y=0;
  if(bp&&bp.size){for(const v of a)if(!bp.has(v))x++;for(const v of b)if(!bp.has(v))y++;if(Math.min(x,y)>=15){for(const v of s)if(l.has(v)&&!bp.has(v))n++;return n/(x+y-n)}}
@@ -401,16 +407,16 @@ function gabarit(lus){const df=new Map(),bp=new Set(),lim=Math.max(3,Math.ceil(l
  for(const d of lus)for(const v of d.sh)df.set(v,(df.get(v)||0)+1);for(const[v,c]of df)if(c>=lim)bp.add(v);return bp}
 
 /* ---------- ajout de fichiers ---------- */
-const MAXO=50*1024*1024;let refus=[];
+const MAXO=50*1024*1024,MAXM=500*1024*1024;let refus=[];/* les fichiers audio et vidéo ne sont pas lus, seulement empreintés : plafond plus haut */
 async function addFiles(list){const st=$('#st');let i=0;const known=new Set(docs.map(d=>d.path+'|'+d.size+'|'+d.mtime));
- for(const f of list){i++;const path=f.webkitRelativePath||f._path||f.name;if(known.has(path+'|'+f.size+'|'+f.lastModified))continue;if(f.size>MAXO){refus.push(f.name);continue}
+ for(const f of list){i++;const path=f.webkitRelativePath||f._path||f.name;if(known.has(path+'|'+f.size+'|'+f.lastModified))continue;if(f.size>((AUDIO.test(f.name)||VIDEO.test(f.name))?MAXM:MAXO)){refus.push(f.name);continue}
   st.textContent=`Lecture ${i} sur ${list.length} : ${f.name}`;
   const d={id:++seq,name:f.name,path,size:f.size,mtime:f.lastModified,file:f,hash:await sha(f),text:''};
   let raw=await extract(f);const ext=(f.name.split('.').pop()||'').toLowerCase();
   if($('#ocr').checked&&words(raw).length<20&&(ext==='pdf'&&window.pdfjsLib||['jpg','jpeg','png','webp','bmp','gif'].includes(ext))){
    try{st.textContent=`Lecture ${i} sur ${list.length} : ${f.name}, reconnaissance de texte (le premier lancement prend quelques secondes)`;const t=ext==='pdf'?await ocrPdf(f,m=>st.textContent=`Lecture ${i} sur ${list.length} : ${f.name}, reconnaissance de texte ${m}`):await ocrImage(f);if(words(t).length>words(raw).length){raw=t;d.ocr=1}}catch(e){d.ocrErr=String(e&&e.message||e)}}
   d.text=(raw).replace(/[ \t ]+/g,' ').replace(/\n\s*\n+/g,'\n').trim();d.lu=words(d.text).length>=20;profile(d);docs.push(d)}
- st.textContent=(docs.length?`${docs.length} documents chargés.`:'')+(refus.length?` ${refus.length} fichier${refus.length>1?'s':''} de plus de 50 Mo ignoré${refus.length>1?'s':''} : ${refus.slice(0,5).join(', ')}${refus.length>5?'…':''}.`:'');run()}
+ st.textContent=(docs.length?`${docs.length} documents chargés.`:'')+(refus.length?` ${refus.length} fichier${refus.length>1?'s':''} trop volumineux ignoré${refus.length>1?'s':''} (50 Mo par document, 500 Mo par fichier audio ou vidéo) : ${refus.slice(0,5).join(', ')}${refus.length>5?'…':''}.`:'');run()}
 
 /* ---------- doublons ---------- */
 function bad(n){return /(^|[\s_(-])(copie|copy|old|sauvegarde|backup)([\s_).-]|$)|\(\d+\)\.\w+$/i.test(n)}
@@ -424,7 +430,9 @@ function dedupe(){const th=+$('#seuil').value/100,par=new Map(docs.map(d=>[d.id,
   for(const arr of bk.values())if(arr.length>1&&arr.length<400)for(let i=0;i<arr.length;i++)for(let j=i+1;j<arr.length;j++){const a=arr[i],c=arr[j];if(a.hash!==c.hash)cand.add(a.id<c.id?a.id+'-'+c.id:c.id+'-'+a.id)}}
  for(const k of cand){const[a,b]=k.split('-').map(Number),A=docs.find(d=>d.id===a),B=docs.find(d=>d.id===b);
   if(Math.min(A.nw,B.nw)/Math.max(A.nw,B.nw)<.6)continue;const s=jac(A.sh,B.sh,bp);pairSim.set(k,s);
-  if(s>=th)uni(a,b);else if(s>=.7)revs.push({a:A,b:B,s})}
+  /* textes quasi identiques mais chacun avec ses propres numéros, dates ou montants : deux pièces distinctes (deux factures, deux certificats) */
+  const distinct=[...A.refs].some(x=>!B.refs.has(x))&&[...B.refs].some(x=>!A.refs.has(x));
+  if(s>=th&&!distinct)uni(a,b);else if(s>=.7)revs.push({a:A,b:B,s})}
  const gm=new Map();for(const d of docs){const r=find(d.id);if(!gm.has(r))gm.set(r,[]);gm.get(r).push(d.id)}
  groups=[];for(const d of docs){d.dupOf=null;d.grp=null}
  for(const ids of gm.values()){if(ids.length<2)continue;const keep=pickKeep(ids);const ds=ids.map(i=>docs.find(d=>d.id===i));
@@ -446,16 +454,18 @@ function fuzzy(text,pat,k){const m=Math.min(pat.length,31);pat=pat.slice(0,m);co
  const R=[];for(let d=0;d<=k;d++)R.push((1<<d)-1);const hit=1<<(m-1);
  for(let t=0;t<text.length;t++){const b=B[text[t]]||0;let old=R[0];R[0]=((R[0]<<1)|1)&b;
   for(let d=1;d<=k;d++){const tmp=R[d];R[d]=(((tmp<<1)|1)&b)|old|((old<<1)|1)|(R[d-1]<<1);old=tmp}if(R[k]&hit)return t+1}return 0}
+const AUDIO=/\.(mp3|m4a|aac|wav|flac|ogg|oga|opus|wma|aiff?)$/i,VIDEO=/\.(mp4|m4v|mov|avi|mkv|webm|wmv|mpe?g|3gp)$/i;
 function classify(d){d.yr=year(d);d.alt='';
+ for(const[re,n,w]of[[AUDIO,'Musique','fichier audio'],[VIDEO,'Vidéos','fichier vidéo']])if(re.test(d.name)){const r=rules.find(x=>x.nature===n);if(r){d.auto=r.path;d.nat=r.nature;d.score=0;d.why=w;return}}
  if($('#prof').value==='auto'){d.auto=[d.autoT||QUAL];d.nat=d.autoT||'';d.why=d.autoT?'titre du document':'';return}
- const tx=d.text.slice(0,30000),lines=d.text.split('\n').map(x=>x.trim()).filter(x=>/[A-Za-zÀ-ÿ]{3}/.test(x)).slice(0,3).join(' ').slice(0,200);
- const tl0=d.name.replace(/[_.-]+/g,' ')+' '+lines,hd=tl0+' '+d.text.slice(0,250),body=' '+nk(tx)+' ',head=' '+nk(hd)+' ',tl=' '+nk(tl0)+' ',bodyC=body.replace(/ /g,''),tlC=tl.replace(/ /g,'');const sc=[];
- for(const r of rules){let v=0;const hit=[];for(const k of r.kws){let c=0,b=0;
-   if(k.sig){k.re.lastIndex=0;c=Math.min(6,(tx.match(k.re)||[]).length);k.re.lastIndex=0;if(k.re.test(tl0))b=5;else{k.re.lastIndex=0;if(k.re.test(hd))b=2}k.re.lastIndex=0}
-   else{c=count(body,k.n);if(tl.includes(k.n))b=5;else if(head.includes(k.n))b=2;
-    if(!c&&k.c.length>=9){c=Math.min(3,count(bodyC,k.c));if(c&&!b&&tlC.includes(k.c))b=4}}
-   if(c||b){v+=k.p*(Math.min(c,4)+b);hit.push(k.w)}}
-  if(v>0)sc.push({v:v*(1+.15*Math.min(hit.length-1,4)),r,hit})}
+ const tx=d.text.slice(0,30000),txW=tx.slice(0,6000),lines=d.text.split('\n').map(x=>x.trim()).filter(x=>/[A-Za-zÀ-ÿ]{3}/.test(x)).slice(0,3).join(' ').slice(0,200);
+ const tl0=d.name.replace(/[_.-]+/g,' ')+' '+lines,hd=tl0+' '+d.text.slice(0,700),body=' '+nk(tx)+' ',bodyW=' '+nk(txW)+' ',head=' '+nk(hd)+' ',tl=' '+nk(tl0)+' ',bodyC=body.replace(/ /g,''),bodyWC=bodyW.replace(/ /g,''),tlC=tl.replace(/ /g,'');const sc=[];
+ for(const r of rules){let v=0,fort=0;const hit=[];for(const k of r.kws){let c=0,b=0;
+   if(k.sig){k.re.lastIndex=0;c=Math.min(6,((k.p<1?txW:tx).match(k.re)||[]).length);k.re.lastIndex=0;if(k.re.test(tl0))b=5;else{k.re.lastIndex=0;if(k.re.test(hd))b=3}k.re.lastIndex=0}
+   else{c=count(k.p<1?bodyW:body,k.n);if(tl.includes(k.n))b=5;else if(head.includes(k.n))b=3;
+    if(!c&&k.c.length>=9){c=Math.min(3,count(k.p<1?bodyWC:bodyC,k.c));if(c&&!b&&tlC.includes(k.c))b=4}}
+   if(c||b){v+=k.p*(Math.min(c,4)+b);hit.push(k.w);if(k.p===1)fort=1}}
+  if(v>0)sc.push({v:v*(1+.15*Math.min(hit.length-1,4))*(fort||!r.kws.some(k=>k.p===1)?1:.6),r,hit})}
  sc.sort((a,b)=>b.v-a.v);
  if(!sc[0]||sc[0].v<8){/* texte peu lisible : seconde passe tolérante aux fautes sur le début du document */
   const zone=bodyC.slice(0,2500),tlen=tlC.length;const sc2=[];
@@ -547,6 +557,7 @@ async function renderView(d){const tok=++vwTok,box=$('#vwView'),pg=$('#vwPg');bo
     const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;cv.style.width=(vp.width/dpr)+'px';box.append(cv);await p.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;p.cleanup()}
    pdf.destroy();return}
   if(['jpg','jpeg','png','webp','gif','bmp'].includes(ext)){vwUrl=URL.createObjectURL(d.file);const im=new Image();im.alt=d.name;im.onerror=()=>{if(tok!==vwTok)return;box.innerHTML='';const p=document.createElement('p');p.className='empty';p.textContent='Image illisible.';box.append(p)};im.src=vwUrl;box.append(im);return}
+  if(AUDIO.test(d.name)||VIDEO.test(d.name)){vwUrl=URL.createObjectURL(d.file);const au=document.createElement(AUDIO.test(d.name)?'audio':'video');au.controls=true;au.src=vwUrl;au.style.width='100%';au.style.maxHeight='70vh';box.append(au);return}
   if(ext==='docx'){if(!window.docx)await(docxP||(docxP=loadJs('vendor/docx-preview.min.js')));if(tok!==vwTok)return;const w=document.createElement('div');box.append(w);await docx.renderAsync(d.file,w,null,{inWrapper:true,breakPages:true,ignoreLastRenderedPageBreak:true,useBase64URL:true});return}
   if(['txt','csv','md','json','xml','html','htm'].includes(ext)){txt();return}
  }catch(e){box.innerHTML=''}
