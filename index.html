@@ -6,86 +6,130 @@
 <title>Assainissement documentaire</title>
 <meta name="claude:search" content="Outil local de tri de documents personnels. On dépose des fichiers ou un dossier, l'outil repère les doublons identiques ou quasi identiques par empreinte et par comparaison du texte, n'en garde qu'un, puis propose une arborescence de classement selon un profil d'utilisateur. Export en ZIP rangé avec un rapport CSV. Tout se passe dans le navigateur.">
 <style>
-/* VOICE: outil de travail sobre, précis, rassurant sur la confidentialité
+/* VOICE: outil de travail clair et chaleureux, précis, rassurant sur la confidentialité
    IDEA: une table de tri d'archives, les pièces entrent, les doubles sortent, le reste rejoint son dossier
-   PICTURE: l'outil lui-même, chiffres du tri puis arborescence vivante
-   COLOUR and TYPE: blanc, encre #0b0b10, vert signal #00a862 en bande, brume #eafaf2 ; polices du système, rien de chargé en ligne
-   LAYOUT: bande verte des chiffres, puis doublons, puis arborescence et table côte à côte, export */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e9f3ee);--mut:light-dark(#5b6168,#9fb3a8);--line:light-dark(#e3e7e5,#1d3328);--mist:light-dark(#eafaf2,#0e2419);--sig:#00a862;--sigink:light-dark(#00794a,#4fd69b);--warn:light-dark(#9a5b00,#f2b450);--warnbg:light-dark(#fff4e0,#2a1f0a)}
+   PICTURE: l'outil lui-même, en quatre étapes numérotées : déposer, doublons, classement, export
+   COLOUR and TYPE: indigo vif #4f46e5 vers violet #7c3aed en tête, émeraude #10b981 pour la confidentialité et les validations,
+     une couleur par indicateur (indigo, corail, ambre, émeraude, violet) ; fonds en cartes blanches sur gris bleuté ; polices du système
+   LAYOUT: bandeau en dégradé, cartes de dépôt et de réglages qui le chevauchent, tuiles de chiffres, sections numérotées */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f4f5fb,#0b0d1a);--card:light-dark(#fff,#141830);--ink:light-dark(#141a33,#e8eaf6);--mut:light-dark(#5d6483,#a3a9c9);
+ --line:light-dark(#e3e6f2,#262b4a);--soft:light-dark(#eef0fd,#1c2142);
+ --pri:#4f46e5;--pri2:#7c3aed;--priink:light-dark(#4338ca,#a5b4fc);
+ --ok:#10b981;--okink:light-dark(#047857,#6ee7b7);--okbg:light-dark(#e7f8f1,#0f2a24);
+ --cor:#f05d5e;--corink:light-dark(#c2383a,#fca5a5);--corbg:light-dark(#fdecec,#2e1720);
+ --amb:#f59e0b;--warn:light-dark(#a15c00,#fcd34d);--warnbg:light-dark(#fff4dc,#2d2410);
+ --vio:#a855f7;--vioink:light-dark(#7e22ce,#d8b4fe);--viobg:light-dark(#f5ecfe,#261a3d);
+ --sh:0 1px 2px rgba(20,26,51,.06),0 8px 24px light-dark(rgba(20,26,51,.08),rgba(0,0,0,.35));
+ --sig:var(--pri);--sigink:var(--priink);--mist:var(--soft)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.01em;font-weight:700;line-height:1.1;margin:0;text-wrap:balance}
-h1{font-size:clamp(32px,4.4vw,48px)}h2{font-size:26px;margin-bottom:6px}h3{font-size:17px}
-.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
-.lead{color:var(--mut);max-width:68ch;margin:10px 0 0}
-.priv{display:inline-flex;gap:8px;align-items:center;margin-top:14px;font-size:14px;color:var(--sigink);font-weight:600}
-.priv svg{flex:none}
-.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;margin-top:26px}
+h1,h2,h3{font-family:inherit;letter-spacing:-.015em;font-weight:750;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,50px)}h2{font-size:26px;margin-bottom:6px;display:flex;align-items:center;gap:12px}h3{font-size:17px}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--mut);max-width:70ch;margin:10px 0 0}
+code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:.92em}
+/* bandeau */
+.hero{background:radial-gradient(1200px 400px at 85% -10%,rgba(236,72,153,.45),transparent 60%),radial-gradient(900px 500px at 0% 120%,rgba(16,185,129,.35),transparent 60%),linear-gradient(120deg,#3730a3,#4f46e5 45%,#7c3aed);color:#fff;padding-bottom:clamp(90px,10vw,120px)}
+.hero .lead{color:rgba(255,255,255,.86)}
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:15px;letter-spacing:.02em;text-transform:uppercase;opacity:.95;margin-bottom:18px}
+.brand svg{flex:none;background:rgba(255,255,255,.16);border-radius:12px;padding:8px}
+.priv{display:inline-flex;gap:8px;align-items:center;margin-top:18px;font-size:14px;font-weight:600;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:8px 14px;border-radius:99px;backdrop-filter:blur(4px)}
+.priv svg{flex:none;color:#6ee7b7}
+.steps{display:flex;flex-wrap:wrap;gap:8px 22px;margin:22px 0 0;padding:0;list-style:none;font-size:14px;font-weight:600;color:rgba(255,255,255,.9)}
+.steps li{display:flex;align-items:center;gap:8px}
+.steps b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff;color:var(--pri);font-size:13px}
+/* cartes qui chevauchent le bandeau */
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;margin-top:calc(-1 * clamp(90px,10vw,120px) + 28px)}
 @media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
-.drop{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;background:var(--mist);transition:border-color .15s}
-.drop.on{border-color:var(--sig)}
-.drop p{margin:0 0 12px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--sh)}
+.card h3{margin-bottom:4px}
+.drop{border:2px dashed light-dark(#c7cbf3,#3a4070);border-radius:14px;padding:26px 18px;text-align:center;background:linear-gradient(180deg,var(--soft),transparent);transition:border-color .15s,background .15s}
+.drop.on{border-color:var(--pri);background:var(--soft)}
+.drop .ico{display:inline-grid;place-items:center;width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;margin-bottom:10px;box-shadow:0 8px 20px rgba(79,70,229,.35)}
+.drop p{margin:0 0 14px;color:var(--mut)}.drop p strong{display:block;color:var(--ink);font-size:18px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .drop .row{justify-content:center}
 button,.btn,select,input[type=search],textarea{font:inherit;font-size:16px;color:inherit}
-button,.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
-button.pri{background:var(--sig);border-color:var(--sig);color:#fff}
-button:focus-visible,.btn:focus-within,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+button,.btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;transition:transform .12s,box-shadow .12s,background .12s,border-color .12s}
+button:hover:not(:disabled),.btn:hover{border-color:light-dark(#c7cbf3,#4a5190);background:var(--soft)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.55;cursor:default}
+button.pri{background:linear-gradient(135deg,var(--pri),var(--pri2));border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(79,70,229,.3)}
+button.pri:hover:not(:disabled){background:linear-gradient(135deg,#4338ca,#6d28d9);box-shadow:0 8px 22px rgba(79,70,229,.4)}
+button:focus-visible,.btn:focus-within,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid light-dark(#a5b4fc,#818cf8);outline-offset:2px}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
-label.f{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}
-select,input[type=search]{min-height:44px;width:100%;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
-input[type=range]{width:100%;accent-color:var(--sig);height:28px}
+label.f{display:block;font-size:14px;font-weight:650;margin:18px 0 6px}
+select,input[type=search]{min-height:44px;width:100%;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+input[type=search]{padding-left:38px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%238b91b5' stroke-width='2' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 12px 50%/18px no-repeat}
+input[type=range]{width:100%;accent-color:var(--pri);height:28px}
 .hint{font-size:13px;color:var(--mut);margin:6px 0 0}
-.chk{display:flex;gap:10px;align-items:center;font-size:15px;margin-top:12px;min-height:32px}.chk input{width:20px;height:20px;accent-color:var(--sig)}
-.figs{background:var(--sig);color:#fff}
-.figs .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
-@media(max-width:760px){.figs .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.fig b{display:block;font:700 clamp(30px,4vw,46px)/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-.fig span{font-size:14px;opacity:.92}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;margin-top:12px;min-height:32px}.chk input{width:20px;height:20px;accent-color:var(--pri)}
+/* tuiles de chiffres */
+.figs{padding-top:8px;padding-bottom:8px}
+.figs .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+@media(max-width:860px){.figs .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fig{--c:var(--pri);--cb:var(--soft);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--sh);position:relative;overflow:hidden}
+.fig::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--c)}
+.fig b{display:block;font:800 clamp(30px,3.6vw,42px)/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--c)}
+.fig span{display:block;margin-top:6px;font-size:14px;color:var(--mut);font-weight:600}
+.fig:nth-child(2){--c:var(--cor)}.fig:nth-child(3){--c:var(--amb)}.fig:nth-child(4){--c:var(--ok)}.fig:nth-child(5){--c:var(--vio)}
 .status{font-size:14px;color:var(--mut);min-height:22px;margin-top:10px}
-.sec{border-top:1px solid var(--line)}
-.grp{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:12px}
+/* sections */
+.num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;font-size:16px;flex:none;box-shadow:0 4px 12px rgba(79,70,229,.3)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,30px);box-shadow:var(--sh)}
+.sec{border-top:0}
+.grp{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:12px;background:var(--card);border-left:4px solid var(--cor)}
+#revs .grp{border-left-color:var(--amb)}
 .grp header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;margin-bottom:8px}
-.tag{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--mist);color:var(--sigink);white-space:nowrap}
+.tag{font-size:13px;font-weight:650;padding:3px 11px;border-radius:99px;background:var(--corbg);color:var(--corink);white-space:nowrap}
 .tag.w{background:var(--warnbg);color:var(--warn)}
-.opt{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:15px}
-.opt input{margin-top:4px;width:18px;height:18px;accent-color:var(--sig);flex:none}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:7px 8px;font-size:15px;border-radius:10px}
+.opt:has(input:checked){background:var(--okbg)}
+.opt input{margin-top:4px;width:18px;height:18px;accent-color:var(--ok);flex:none}
 .opt small{display:block;color:var(--mut);font-size:13px}
-.split{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:28px;margin-top:16px}
+.split{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:28px;margin-top:18px}
 @media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
-.tree ul{list-style:none;margin:0;padding-left:16px;border-left:1px solid var(--line)}
-.tree>ul{padding-left:0;border:0}
+.tree{background:var(--soft);border-radius:14px;padding:10px}
+.tree ul{list-style:none;margin:0;padding-left:14px;border-left:1px dashed light-dark(#c7cbf3,#3a4070);margin-left:10px}
+.tree>ul{padding-left:0;border:0;margin-left:0}
 .tree li{margin:2px 0}
-.tree button{min-height:34px;width:100%;text-align:left;border:0;background:none;padding:4px 8px;border-radius:8px;font-weight:500;display:flex;gap:8px;justify-content:space-between}
-.tree button:hover,.tree button.sel{background:var(--mist)}
-.tree button em{font-style:normal;color:var(--mut);font-variant-numeric:tabular-nums}
-.tree .q{color:var(--warn)}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;padding:8px 8px;border-bottom:1px solid var(--line)}
-td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
-td .n{font-weight:600;overflow-wrap:anywhere}td .p{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.tree button{min-height:36px;width:100%;text-align:left;border:0;background:none;padding:4px 8px;border-radius:9px;font-weight:550;display:flex;gap:8px;justify-content:space-between;align-items:center}
+.tree button span{display:flex;align-items:center;gap:8px}
+.tree button span::before{content:"";flex:none;width:18px;height:18px;background:var(--amb);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3C/svg%3E") center/contain no-repeat}
+.tree button:hover{background:var(--card)}
+.tree button.sel{background:var(--card);box-shadow:inset 3px 0 0 var(--pri),var(--sh);color:var(--priink)}
+.tree button em{font-style:normal;color:var(--priink);background:var(--card);border-radius:99px;padding:0 9px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.tree .q{color:var(--vioink)}.tree .q span::before{background:var(--vio)}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:15px}
+th{text-align:left;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);font-weight:700;padding:10px 10px;border-bottom:2px solid var(--line);background:var(--card);position:sticky;top:0}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:hover td{background:var(--soft)}
+td .n{font-weight:650;overflow-wrap:anywhere}td .p{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
 td select{min-height:40px;font-size:14px}
+#tab td:nth-child(2) select{min-width:170px}#tab td:nth-child(3) select{min-width:270px}#tab td:nth-child(1){min-width:180px}
+@media(max-width:600px){#tab td select{min-width:0}}
 .why{font-size:13px;color:var(--mut)}
-.note{background:var(--mist);border-radius:12px;padding:14px 16px;font-size:14px;margin-top:14px}
-textarea{width:100%;min-height:220px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:10px;font:13px/1.5 ui-monospace,Menlo,monospace}
-details summary{cursor:pointer;font-weight:600;min-height:32px}
-.empty{color:var(--mut);font-size:15px;padding:12px 0}
-.scroll{overflow-x:auto}
-button.lnk{min-height:32px;padding:0 10px;font-size:13px;margin-top:4px;border-radius:8px}
-.vw{position:fixed;inset:0;z-index:50;background:rgba(7,19,13,.55);display:flex;align-items:center;justify-content:center;padding:2vh 2vw}
+.note{background:var(--soft);border-radius:14px;padding:14px 16px;font-size:14px;margin-top:18px;border-left:4px solid var(--pri)}
+textarea{width:100%;min-height:220px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px;font:13px/1.5 ui-monospace,Menlo,monospace}
+details summary{cursor:pointer;font-weight:650;min-height:32px;color:var(--priink)}
+.empty{color:var(--mut);font-size:15px;padding:14px 16px;background:var(--soft);border-radius:12px;margin:10px 0 0}
+.scroll{overflow:auto;max-height:78vh;border:1px solid var(--line);border-radius:14px;margin-top:12px}
+button.lnk{min-height:30px;padding:0 10px;font-size:13px;margin-top:4px;border-radius:8px;color:var(--priink);background:var(--soft);border-color:transparent}
+.vw{position:fixed;inset:0;z-index:50;background:rgba(15,17,40,.6);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:2vh 2vw}
 .vw[hidden]{display:none}
-.vwbox{background:var(--bg);color:var(--ink);border-radius:14px;width:min(1240px,100%);height:96vh;display:grid;grid-template-rows:auto minmax(0,1fr);box-shadow:0 20px 60px rgba(0,0,0,.35)}
-.vwh{display:flex;gap:16px;justify-content:space-between;align-items:flex-start;padding:14px 18px;border-bottom:1px solid var(--line)}
+.vwbox{background:var(--card);color:var(--ink);border-radius:18px;width:min(1240px,100%);height:96vh;display:grid;grid-template-rows:auto minmax(0,1fr);box-shadow:0 30px 80px rgba(0,0,0,.4);overflow:hidden}
+.vwh{display:flex;gap:16px;justify-content:space-between;align-items:flex-start;padding:14px 18px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,var(--soft),transparent)}
 .vwh h3{overflow-wrap:anywhere}
 .vwb{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:0}
 .vwdoc{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;border-right:1px solid var(--line)}
 .tabs{padding:8px 12px;border-bottom:1px solid var(--line)}
-.tabs button{min-height:36px;padding:0 14px}.tabs button.on{background:var(--mist);border-color:var(--sig)}
+.tabs button{min-height:36px;padding:0 14px}.tabs button.on{background:var(--soft);border-color:var(--pri);color:var(--priink)}
 .tabs span{font-size:13px;color:var(--mut)}
-.vwview{overflow:auto;background:light-dark(#eef1ef,#0b1a12);padding:14px}
-.vwview canvas,.vwview img{display:block;max-width:100%;height:auto;margin:0 auto 14px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.15)}
-.vwview pre{white-space:pre-wrap;font:14px/1.5 ui-monospace,Menlo,monospace;background:var(--bg);padding:16px;border-radius:10px;margin:0}
+.vwview{overflow:auto;background:light-dark(#e9ebf5,#0b0d1a);padding:14px}
+.vwview canvas,.vwview img{display:block;max-width:100%;height:auto;margin:0 auto 14px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.18);border-radius:4px}
+.vwview pre{white-space:pre-wrap;font:14px/1.5 ui-monospace,Menlo,monospace;background:var(--card);padding:16px;border-radius:12px;margin:0}
 .vwview .docx-wrapper{background:transparent!important;padding:0!important}
 .vwside{padding:14px 18px;overflow:auto}
 .vwside select{font-size:15px}
@@ -96,14 +140,20 @@ button.lnk{min-height:32px;padding:0 10px;font-size:13px;margin-top:4px;border-r
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<section class="band"><div class="wrap">
+<header class="band hero"><div class="wrap">
+  <div class="brand"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m9 13 2 2 4-4"/></svg>Tri de documents, en local</div>
   <h1>Assainissement documentaire</h1>
   <p class="lead">Déposez vos papiers numériques : factures, relevés, contrats, bulletins de salaire, attestations. L'outil écarte les doublons en gardant un seul exemplaire, puis range le reste dans des dossiers adaptés à votre situation. Vous corrigez si besoin, puis vous récupérez un ZIP bien rangé.</p>
   <p class="priv"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Tout se passe sur votre ordinateur. Aucun fichier n'est envoyé sur internet.</p>
+  <ol class="steps"><li><b>1</b>Déposer</li><li><b>2</b>Écarter les doublons</li><li><b>3</b>Classer</li><li><b>4</b>Exporter</li></ol>
+</div></header>
+<section class="band" style="padding-top:0"><div class="wrap">
   <div class="top">
-    <div>
+    <div class="card">
+      <h3 style="margin-bottom:14px">Vos documents</h3>
       <div class="drop" id="drop">
-        <p>Glissez ici des fichiers ou un dossier entier</p>
+        <span class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
+        <p><strong>Glissez ici vos fichiers</strong>ou un dossier entier, même en vrac</p>
         <div class="row">
           <label class="btn" style="display:inline-flex;align-items:center">Choisir des fichiers<input type="file" id="inF" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.xlsm,.ppt,.pptx,.odt,.ods,.odp,.txt,.csv,.jpg,.jpeg,.png,.webp,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.wma,.mp4,.m4v,.mov,.avi,.mkv,.webm,.wmv,.mpg,.mpeg,.3gp"></label>
           <label class="btn" style="display:inline-flex;align-items:center">Choisir un dossier<input type="file" id="inD" webkitdirectory multiple></label>
@@ -114,8 +164,9 @@ button.lnk{min-height:32px;padding:0 10px;font-size:13px;margin-top:4px;border-r
       </div>
       <div class="status" id="st" aria-live="polite"></div>
     </div>
-    <div>
-      <label class="f" for="prof" style="margin-top:0">Votre situation</label>
+    <div class="card">
+      <h3>Réglages</h3>
+      <label class="f" for="prof">Votre situation</label>
       <select id="prof"></select>
       <p class="hint" id="profD"></p>
       <label class="f" for="seuil">Seuil de doublon avéré : <span id="seuilV"></span></label>
@@ -130,10 +181,10 @@ button.lnk{min-height:32px;padding:0 10px;font-size:13px;margin-top:4px;border-r
   </div>
 </div></section>
 
-<section class="band figs" aria-label="Bilan du tri"><div class="wrap" id="figs"></div></section>
+<section class="band figs" aria-label="Bilan du tri" style="padding-top:0"><div class="wrap" id="figs"></div></section>
 
-<section class="band"><div class="wrap">
-  <h2>Doublons</h2>
+<section class="band"><div class="wrap panel">
+  <h2><span class="num">2</span>Doublons</h2>
   <p class="lead" style="margin-top:0">Pour chaque groupe, l'exemplaire coché est gardé. Changez-le si besoin.</p>
   <div id="dups"></div>
   <h3 style="margin-top:26px">Versions proches à vérifier</h3>
@@ -141,8 +192,8 @@ button.lnk{min-height:32px;padding:0 10px;font-size:13px;margin-top:4px;border-r
   <div id="revs"></div>
 </div></section>
 
-<section class="band sec"><div class="wrap">
-  <h2>Arborescence proposée</h2>
+<section class="band sec" style="padding-top:0"><div class="wrap panel">
+  <h2><span class="num">3</span>Arborescence proposée</h2>
   <p class="lead" style="margin-top:0" id="arboL"></p>
   <div class="split">
     <div><div class="tree" id="tree"></div>
@@ -159,8 +210,8 @@ button.lnk{min-height:32px;padding:0 10px;font-size:13px;margin-top:4px;border-r
   </div>
 </div></section>
 
-<section class="band sec"><div class="wrap">
-  <h2>Export</h2>
+<section class="band sec" style="padding-top:0"><div class="wrap panel">
+  <h2><span class="num">4</span>Export</h2>
   <p class="lead" style="margin-top:0">Le ZIP contient les documents retenus rangés dans l'arborescence, le rapport complet et la liste des doublons. Vos fichiers d'origine ne sont ni déplacés ni supprimés.</p>
   <div class="row" style="margin-top:14px"><button class="pri" id="bZip">Exporter le ZIP rangé</button><button id="bCsv">Exporter le rapport CSV</button></div>
   <div class="status" id="st2" aria-live="polite"></div>
