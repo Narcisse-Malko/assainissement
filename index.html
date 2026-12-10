@@ -108,6 +108,16 @@ td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
 tbody tr:hover td{background:var(--soft)}
 td .n{font-weight:650;overflow-wrap:anywhere}td .p{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
 td select{min-height:40px;font-size:14px}
+.optm{flex:1}
+.opt.on{background:var(--okbg)}.opt.off{opacity:.62}.opt.off .optm{text-decoration:line-through;text-decoration-color:var(--corink)}
+.seg{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);align-self:center}
+.seg button{min-height:34px;border:0;border-radius:0;padding:0 12px;font-size:13px;background:none}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.k[aria-pressed=true]{background:var(--ok);color:#fff}.seg button.s[aria-pressed=true]{background:var(--cor);color:#fff}
+.add{background:var(--soft);border-radius:12px;padding:4px 14px 14px;margin-top:10px;border-left:4px solid var(--pri)}
+.add input{min-height:42px;width:100%;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:15px;color:inherit}
+.add .row{margin-top:12px}.add .why{color:var(--corink)}
+.ok{color:var(--okink);font-weight:600}
 #tab td:nth-child(2) select{min-width:170px}#tab td:nth-child(3) select{min-width:270px}#tab td:nth-child(1){min-width:180px}
 @media(max-width:600px){#tab td select{min-width:0}}
 .why{font-size:13px;color:var(--mut)}
@@ -176,7 +186,7 @@ button.lnk{min-height:30px;padding:0 10px;font-size:13px;margin-top:4px;border-r
       <p class="hint">La reconnaissance de texte tourne sur votre ordinateur. Elle lit les trois premières pages de chaque scan, ce qui suffit pour repérer et ranger le document.</p>
       <label class="chk"><input type="checkbox" id="sousnat">Un sous-dossier par nature de document</label>
       <label class="chk"><input type="checkbox" id="annee">Sous-dossier par année</label>
-      <label class="chk"><input type="checkbox" id="garder" checked>Mettre les doublons écartés dans un dossier à part à l'export</label>
+      <label class="chk"><input type="checkbox" id="garder" checked>Mettre les doublons et documents supprimés dans un dossier à part à l'export (_Doublons écartés)</label>
     </div>
   </div>
 </div></section>
@@ -185,10 +195,10 @@ button.lnk{min-height:30px;padding:0 10px;font-size:13px;margin-top:4px;border-r
 
 <section class="band"><div class="wrap panel">
   <h2><span class="num">2</span>Doublons</h2>
-  <p class="lead" style="margin-top:0">Pour chaque groupe, l'exemplaire coché est gardé. Changez-le si besoin.</p>
+  <p class="lead" style="margin-top:0">Par défaut, un seul exemplaire de chaque groupe est gardé. Pour chaque document, choisissez <b>Garder</b> ou <b>Supprimer</b> : vous pouvez garder les deux exemplaires d'un faux doublon, ou supprimer une version en trop. Un document supprimé sort du classement exporté ; vos fichiers d'origine ne sont jamais effacés.</p>
   <div id="dups"></div>
   <h3 style="margin-top:26px">Versions proches à vérifier</h3>
-  <p class="hint">Contenu très voisin mais pas assez pour conclure. Les deux restent dans le classement.</p>
+  <p class="hint">Contenu très voisin mais pas assez pour conclure. Les deux sont gardés par défaut : supprimez celui qui est en trop.</p>
   <div id="revs"></div>
 </div></section>
 
@@ -201,6 +211,7 @@ button.lnk{min-height:30px;padding:0 10px;font-size:13px;margin-top:4px;border-r
         <p class="hint">Une ligne par nature de document : <code>Nature | Dossier &gt; Sous-dossier | indice, autre indice, SIGLE</code>. Chaque nature mène à un seul dossier : c'est ce qui garde l'arborescence maîtrisée. Les sigles en majuscules sont cherchés en mot entier, casse comprise ; un indice entre barres obliques, comme <code>/P&lt;FRA/</code>, est cherché tel quel ; un indice précédé de <code>~</code> compte moitié moins, pour les mots courants.</p>
         <textarea id="rules" spellcheck="false"></textarea>
         <div class="row" style="margin-top:8px"><button id="bRules" class="pri">Appliquer</button><button id="bReset">Revenir aux dossiers d'origine</button></div>
+        <p class="hint" id="ajN"></p><button id="bAjX" hidden>Oublier mes natures et dossiers ajoutés</button>
       </details>
     </div>
     <div>
@@ -224,10 +235,25 @@ button.lnk{min-height:30px;padding:0 10px;font-size:13px;margin-top:4px;border-r
   <div class="vwb">
    <div class="vwdoc"><div class="row tabs"><button data-m="doc" class="on">Document</button><button data-m="txt">Texte lu</button><span id="vwPg"></span></div><div id="vwView" class="vwview"></div></div>
    <aside class="vwside">
-    <label class="f" for="vwNat" style="margin-top:0">Nature du document</label><select id="vwNat"></select>
-    <p class="why" id="vwWhy"></p>
-    <label class="f" for="vwDir">Dossier</label><select id="vwDir"></select>
+    <label class="f" for="vwDir" style="margin-top:0">Dossier</label><select id="vwDir"></select>
+    <div class="add" id="addDir" hidden>
+     <label class="f" for="adDirN">Nouveau dossier</label><input id="adDirN" list="dirList" autocomplete="off" placeholder="ex. Études > Cours">
+     <p class="hint">Le signe « &gt; » crée un sous-dossier, par exemple <code>Loisirs &gt; Sport</code>.</p>
+     <div class="row"><button id="adDirOk" class="pri">Créer le dossier</button><button id="adDirNo">Annuler</button></div><p class="why" id="adDirMsg" aria-live="polite"></p>
+    </div>
     <p class="why" id="vwPath"></p>
+    <label class="f" for="vwNat">Nature du document</label><select id="vwNat"></select>
+    <p class="hint" id="vwNatH"></p>
+    <div class="add" id="addNat" hidden>
+     <label class="f" for="adNatN">Nouvelle nature</label><input id="adNatN" autocomplete="off" placeholder="ex. Attestation de bénévolat">
+     <label class="f" for="adNatD">Rangée dans le dossier</label><input id="adNatD" list="dirList" autocomplete="off" placeholder="ex. Loisirs > Associations">
+     <label class="f" for="adNatK">Mots-clés pour la reconnaître (facultatif)</label><input id="adNatK" autocomplete="off" placeholder="ex. bénévole, association, mission">
+     <p class="hint">Séparés par des virgules. Les autres documents du lot qui les contiennent seront aussi reconnus.</p>
+     <div class="row"><button id="adNatOk" class="pri">Ajouter la nature</button><button id="adNatNo">Annuler</button></div><p class="why" id="adNatMsg" aria-live="polite"></p>
+    </div>
+    <p class="why" id="vwWhy"></p>
+    <p class="hint ok" id="vwInfo" aria-live="polite"></p>
+    <datalist id="dirList"></datalist>
     <div class="row" style="margin-top:16px"><button id="vwPrev">Précédent</button><button id="vwNext" class="pri">Suivant</button></div>
     <label class="chk"><input type="checkbox" id="vwOnlyQ">Ne parcourir que les documents à qualifier</label>
     <p class="hint" id="vwPos"></p>
@@ -399,7 +425,10 @@ const PROFILS={
  auto:{nom:"Déduit des documents (sans règles)",d:"Un dossier par titre de document rencontré au moins deux fois. Utile pour découvrir un lot inconnu.",r:''}
 };
 
-let docs=[],groups=[],revs=[],rules=[],filtre=null,manualKeep=new Set(),seq=0;
+let docs=[],groups=[],revs=[],rules=[],filtre=null,seq=0;
+/* natures et dossiers ajoutés par l'utilisateur, gardés dans le navigateur d'une session à l'autre */
+const AJ='assain-ajouts',ajouts=(()=>{try{const o=JSON.parse(localStorage.getItem(AJ)||'{}');return{natures:Array.isArray(o.natures)?o.natures.filter(x=>typeof x==='string'):[],dossiers:Array.isArray(o.dossiers)?o.dossiers.filter(x=>typeof x==='string'):[]}}catch(e){return{natures:[],dossiers:[]}}})();
+let extraDirs=new Set(ajouts.dossiers);
 
 /* ---------- lecture des fichiers ---------- */
 const dec=(xml)=>xml.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(+n)).replace(/&amp;/g,'&');
@@ -471,7 +500,7 @@ async function addFiles(list){const st=$('#st');let i=0;const known=new Set(docs
 
 /* ---------- doublons ---------- */
 function bad(n){return /(^|[\s_(-])(copie|copy|old|sauvegarde|backup)([\s_).-]|$)|\(\d+\)\.\w+$/i.test(n)}
-function pickKeep(ids){const g=ids.map(i=>docs.find(d=>d.id===i));const m=g.find(d=>manualKeep.has(d.id));if(m)return m.id;
+function pickKeep(ids){const g=ids.map(i=>docs.find(d=>d.id===i));const m=g.find(d=>d.choix==='garder');if(m)return m.id;
  return g.slice().sort((a,b)=>(b.lu-a.lu)||(bad(a.name)-bad(b.name))||(b.mtime-a.mtime)||(a.name.length-b.name.length))[0].id}
 function dedupe(){const th=+$('#seuil').value/100,par=new Map(docs.map(d=>[d.id,d.id]));
  const find=x=>{while(par.get(x)!==x){par.set(x,par.get(par.get(x)));x=par.get(x)}return x};const uni=(a,b)=>par.set(find(a),find(b));
@@ -536,15 +565,17 @@ function autoTitles(){const key=d=>norm(firstLine(d)).replace(/[^a-z ]+/g,' ').t
 function year(d){const m=d.text.slice(0,4000).match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-]((?:19|20)\d{2})\b/)||d.text.slice(0,4000).match(/\b(?:janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre)\s+((?:19|20)\d{2})\b/i);
  return m?(m[3]||m[1]):(d.mtime?String(new Date(d.mtime).getFullYear()):'')}
 const pathOf=d=>{const p=baseOf(d).slice();if(p[0]!==QUAL){if($('#sousnat').checked&&natOf(d)&&p[p.length-1]!==natOf(d))p.push(natOf(d));if($('#annee').checked&&d.yr)p.push(d.yr)}return p};
-const kept=()=>docs.filter(d=>!d.dupOf);
+/* écarté : supprimé à la main, ou doublon que l'utilisateur n'a pas choisi de garder */
+const drop=d=>d.choix==='suppr'||(!!d.dupOf&&d.choix!=='garder');
+const kept=()=>docs.filter(d=>!drop(d));
 
 /* ---------- rendu ---------- */
 function run(){rules=parseRules($('#rules').value);dedupe();autoTitles();for(const d of docs)classify(d);render()}
 function render(){const k=kept(),q=k.filter(d=>pathOf(d)[0]===QUAL).length,ec=docs.length-k.length;
- $('#figs').innerHTML=[[docs.length,'documents reçus'],[ec,'doublons avérés écartés'],[revs.length,'paires à vérifier'],[k.length,'documents retenus'],[q,'à qualifier']].map(([n,l])=>`<div class="fig"><b>${n}</b><span>${l}</span></div>`).join('');
+ $('#figs').innerHTML=[[docs.length,'documents reçus'],[ec,'documents écartés'],[revs.length,'paires à vérifier'],[k.length,'documents retenus'],[q,'à qualifier']].map(([n,l])=>`<div class="fig"><b>${n}</b><span>${l}</span></div>`).join('');
  $('#dups').innerHTML=groups.length?groups.map((g,gi)=>`<div class="grp"><header><h3>Groupe ${gi+1}</h3><span class="tag">${g.ident?'Fichiers identiques':'Contenu quasi identique, '+Math.round(g.sim*100)+' %'}</span></header>`+
-  g.ids.map(i=>{const d=docs.find(x=>x.id===i);return`<label class="opt"><input type="radio" name="g${gi}" value="${d.id}" ${d.id===g.keep?'checked':''}><span>${esc(d.name)} <button type="button" class="lnk" data-v="${d.id}">Voir</button><small>${esc(d.path)} · ${fmtS(d.size)} · modifié le ${new Date(d.mtime).toLocaleDateString('fr-FR')}${d.lu?'':' · texte non lu'}</small></span></label>`}).join('')+'</div>').join(''):'<p class="empty">Aucun doublon avéré dans ce lot.</p>';
- $('#revs').innerHTML=revs.length?revs.map(r=>`<div class="grp"><header><span class="tag w">${Math.round(r.s*100)} % de texte commun</span></header><div class="opt"><span>${esc(r.a.name)}<small>${esc(r.a.path)}</small></span></div><div class="opt"><span>${esc(r.b.name)}<small>${esc(r.b.path)}</small></span></div></div>`).join(''):'<p class="empty">Rien à signaler.</p>';
+  g.ids.map(i=>choixRow(docs.find(x=>x.id===i))).join('')+'</div>').join(''):'<p class="empty">Aucun doublon avéré dans ce lot.</p>';
+ $('#revs').innerHTML=revs.length?revs.map(r=>`<div class="grp"><header><span class="tag w">${Math.round(r.s*100)} % de texte commun</span></header>${choixRow(r.a)+choixRow(r.b)}</div>`).join(''):'<p class="empty">Rien à signaler.</p>';
  const prof=PROFILS[$('#prof').value];$('#profD').textContent=prof.d;
  const used=new Set(k.map(d=>pathOf(d)[0]));const unused=$('#prof').value==='auto'?0:new Set(rules.map(r=>r.path[0])).size-[...used].filter(x=>x!==QUAL).length;
  {const nq=k.filter(qual).length;$('#bRev').textContent=nq?`Passer en revue les documents à qualifier (${nq})`:'Aucun document à qualifier';$('#bRev').disabled=!nq}
@@ -553,15 +584,16 @@ function render(){const k=kept(),q=k.filter(d=>pathOf(d)[0]===QUAL).length,ec=do
  const sortK=o=>Object.keys(o).sort((a,b)=>(a===QUAL)-(b===QUAL)||a.localeCompare(b,'fr',{numeric:true}));
  const ul=(o,pre)=>'<ul>'+sortK(o).map(x=>{const p=[...pre,x],j=esc(JSON.stringify(p));return`<li><button data-p="${j}" class="${filtre&&JSON.stringify(filtre)===JSON.stringify(p)?'sel':''} ${x===QUAL?'q':''}"><span>${esc(x)}</span><em>${o[x].c}</em></button>${Object.keys(o[x].k).length?ul(o[x].k,p):''}</li>`}).join('')+'</ul>';
  $('#tree').innerHTML=k.length?ul(tree,[]):'<p class="empty">Déposez des documents pour voir l\'arborescence.</p>';
- const opts=[...new Set([...rules.map(r=>r.path.join(' > ')),...k.map(d=>baseOf(d).join(' > ')),QUAL])],nats=[...new Set(rules.map(r=>r.nature))].sort((a,b)=>a.localeCompare(b,'fr'));
+ const opts=[...new Set([...rules.map(r=>r.path.join(' > ')),...extraDirs,...k.map(d=>baseOf(d).join(' > ')),QUAL])],nats=[...new Set(rules.map(r=>r.nature))].sort((a,b)=>a.localeCompare(b,'fr'));
  const qs=norm($('#q').value);const rows=k.filter(d=>(!filtre||filtre.every((p,i)=>pathOf(d)[i]===p))&&(!qs||norm(d.name+' '+pathOf(d).join(' ')).includes(qs)));
- $('#tab tbody').innerHTML=rows.length?rows.map(d=>{const cur=baseOf(d).join(' > '),nt=natOf(d)||'';return`<tr><td><div class="n">${esc(d.name)}</div><button class="lnk" data-v="${d.id}">Voir</button><div class="p">${esc(firstLine(d)||(/\.pdf$/i.test(d.name)?'PDF sans texte lisible':'Texte non lu'))}</div></td><td>${$('#prof').value==='auto'?esc(nt):`<select data-nat="${d.id}" aria-label="Nature de ${esc(d.name)}"><option value="" ${nt?'':'selected'}>Non reconnue</option>${nats.map(n=>`<option ${n===nt?'selected':''}>${esc(n)}</option>`).join('')}</select>`}${d.alt&&d.manNat==null?`<div class="why">hésitation avec : ${esc(d.alt)}</div>`:''}${d.manNat!=null?'<div class="why">corrigée à la main</div>':''}</td><td><select data-id="${d.id}" aria-label="Dossier de ${esc(d.name)}">${opts.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('')}</select>${d.manual?'<div class="why">modifié à la main</div>':''}</td><td class="why">${esc(d.why||'')}${d.ocr?'<br>lu par reconnaissance de texte':''}${d.ocrErr?'<br>reconnaissance de texte impossible ici':''}${d.grp?'<br>'+(d.grp.ids.length-1)+' doublon(s) écarté(s)':''}</td></tr>`}).join(''):'<tr><td colspan="4" class="empty">Aucun document.</td></tr>'}
+ $('#tab tbody').innerHTML=rows.length?rows.map(d=>{const cur=baseOf(d).join(' > '),nt=natOf(d)||'';return`<tr><td><div class="n">${esc(d.name)}</div><button class="lnk" data-v="${d.id}">Voir</button><div class="p">${esc(firstLine(d)||(/\.pdf$/i.test(d.name)?'PDF sans texte lisible':'Texte non lu'))}</div></td><td>${$('#prof').value==='auto'?esc(nt):`<select data-nat="${d.id}" aria-label="Nature de ${esc(d.name)}"><option value="" ${nt?'':'selected'}>Non reconnue</option>${nats.map(n=>`<option ${n===nt?'selected':''}>${esc(n)}</option>`).join('')}</select>`}${d.alt&&d.manNat==null?`<div class="why">hésitation avec : ${esc(d.alt)}</div>`:''}${d.manNat!=null?'<div class="why">corrigée à la main</div>':''}</td><td><select data-id="${d.id}" aria-label="Dossier de ${esc(d.name)}">${opts.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('')}</select>${d.manual?'<div class="why">modifié à la main</div>':''}</td><td class="why">${esc(d.why||'')}${d.ocr?'<br>lu par reconnaissance de texte':''}${d.ocrErr?'<br>reconnaissance de texte impossible ici':''}${(n=>n?'<br>'+n+' doublon'+(n>1?'s':'')+' écarté'+(n>1?'s':''):'')(d.grp?d.grp.ids.filter(i=>i!==d.id&&drop(docs.find(x=>x.id===i))).length:0)}</td></tr>`}).join(''):'<tr><td colspan="4" class="empty">Aucun document.</td></tr>'}
+const choixRow=d=>{const off=drop(d);return`<div class="opt ${off?'off':'on'}"><span class="optm">${esc(d.name)} <button type="button" class="lnk" data-v="${d.id}">Voir</button><small>${esc(d.path)} · ${fmtS(d.size)} · modifié le ${new Date(d.mtime).toLocaleDateString('fr-FR')}${d.lu?'':' · texte non lu'}</small></span><span class="seg" role="group" aria-label="Décision pour ${esc(d.name)}"><button type="button" class="k" data-act="garder" data-id="${d.id}" aria-pressed="${!off}">Garder</button><button type="button" class="s" data-act="suppr" data-id="${d.id}" aria-pressed="${off}">Supprimer</button></span></div>`};
 const fmtS=n=>n<1024?n+' o':n<1048576?Math.round(n/1024)+' Ko':(n/1048576).toFixed(1)+' Mo';
 
 /* ---------- export ---------- */
 const csvC=v=>{v=String(v??'');return/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 function rapport(){const L=[['Fichier','Chemin d origine','Taille (octets)','Empreinte SHA-256','Texte lu','Statut','Doublon de','Similarité','Nature','Dossier proposé','Indices','Titre détecté']];
- for(const d of docs){const keep=d.dupOf?docs.find(x=>x.id===d.dupOf):null;L.push([d.name,d.path,d.size,d.hash,d.lu?(d.ocr?'oui, par reconnaissance':'oui'):'non',d.dupOf?'Doublon écarté':(revs.some(r=>r.a===d||r.b===d)?'Retenu, version à vérifier':'Retenu'),keep?keep.path:'',d.grp&&!d.grp.ident?Math.round(d.grp.sim*100)+' %':(d.grp?'100 %':''),natOf(d)||'',d.dupOf?'':pathOf(d).join(' > '),d.why||'',firstLine(d)])}
+ for(const d of docs){const keep=d.dupOf?docs.find(x=>x.id===d.dupOf):null;L.push([d.name,d.path,d.size,d.hash,d.lu?(d.ocr?'oui, par reconnaissance':'oui'):'non',drop(d)?(d.choix==='suppr'?'Supprimé à la main':'Doublon écarté'):(d.dupOf?'Doublon gardé à la main':(revs.some(r=>r.a===d||r.b===d)?'Retenu, version à vérifier':'Retenu')),keep?keep.path:'',d.grp&&!d.grp.ident?Math.round(d.grp.sim*100)+' %':(d.grp?'100 %':''),natOf(d)||'',drop(d)?'':pathOf(d).join(' > '),d.why||'',firstLine(d)])}
  return'﻿'+L.map(r=>r.map(csvC).join(';')).join('\r\n')}
 const dlP=window.claude&&window.claude.use?window.claude.use('downloads').catch(()=>null):Promise.resolve(undefined);
 async function save(name,blob,st){const dl=await dlP;
@@ -576,24 +608,36 @@ async function exportZip(force){const st=$('#st2');if(!docs.length){st.textConte
  const z=new JSZip(),root='classement-'+stamp(),used=new Set();
  const put=(dir,d)=>{let n=safe(d.name),p=dir+'/'+n,i=2;while(used.has(p.toLowerCase())){p=dir+'/'+n.replace(/(\.[^.]*)?$/,` (${i++})$1`)}used.add(p.toLowerCase());z.file(p,d.file,{date:new Date(d.mtime)})};
  for(const d of kept())put(root+'/'+pathOf(d).map(safe).join('/'),d);
- if($('#garder').checked)for(const d of docs.filter(d=>d.dupOf))put(root+'/_Doublons écartés',d);
+ if($('#garder').checked)for(const d of docs.filter(drop))put(root+'/_Doublons écartés',d);
  z.file(root+'/rapport-assainissement.csv',rapport());
  const blob=await z.generateAsync({type:'blob'},m=>st.textContent=`Préparation du ZIP… ${Math.round(m.percent)} %`);await save(root+'.zip',blob,st)}
 
 /* ---------- visionneuse ---------- */
 let vwId=null,vwMode='doc',vwUrl=null,vwTok=0,docxP=null;
+const NEWV='__nouveau__';
+const allDirs=()=>[...new Set([...rules.map(r=>r.path.join(' > ')),...extraDirs])].sort((a,b)=>a.localeCompare(b,'fr'));
+const natsOf=dir=>[...new Set(rules.filter(r=>{if(!dir)return true;const j=r.path.join(' > ');return j===dir||j.startsWith(dir+' > ')}).map(r=>r.nature))].sort((a,b)=>a.localeCompare(b,'fr'));
+const cleanPath=v=>String(v).replace(/[|,\r\n]+/g,' ').split('>').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean).join(' > ');
+const hideAdd=()=>{$('#addDir').hidden=true;$('#addNat').hidden=true};
+/* choisir un dossier : on garde la nature si elle y mène, on prend la seule nature du dossier s'il n'y en a qu'une, sinon la nature reste à préciser */
+function setDir(d,path){if(path===QUAL){d.manual=null;d.manNat='';showViewer();return}
+ const own=natsOf(path),nt=natOf(d);if(!own.includes(nt))d.manNat=own.length===1?own[0]:'';
+ const r=ruleOf(natOf(d));d.manual=r&&r.path.join(' > ')===path?null:path.split(' > ');showViewer()}
 const qual=d=>pathOf(d)[0]===QUAL;
 function navList(){const k=kept();return $('#vwOnlyQ').checked?k.filter(d=>qual(d)||d.id===vwId):k}
-function openViewer(id,onlyQ){if(onlyQ!=null)$('#vwOnlyQ').checked=onlyQ;vwId=id;vwMode='doc';$('#vw').hidden=false;document.body.style.overflow='hidden';showViewer();$('#vwNext').focus()}
+function openViewer(id,onlyQ){if(onlyQ!=null)$('#vwOnlyQ').checked=onlyQ;hideAdd();vwId=id;vwMode='doc';$('#vw').hidden=false;document.body.style.overflow='hidden';showViewer();$('#vwNext').focus()}
 function closeViewer(){$('#vw').hidden=true;document.body.style.overflow='';vwTok++;if(vwUrl){URL.revokeObjectURL(vwUrl);vwUrl=null}$('#vwView').innerHTML='';render()}
 function showViewer(){const d=docs.find(x=>x.id===vwId);if(!d){closeViewer();return}
- $('#vwT').textContent=d.name;$('#vwP').textContent=`${d.path} · ${fmtS(d.size)} · ${d.dupOf?'doublon écarté':'retenu'}${d.ocr?' · lu par reconnaissance de texte':''}`;
- const nats=[...new Set(rules.map(r=>r.nature))].sort((a,b)=>a.localeCompare(b,'fr')),nt=natOf(d)||'';
- $('#vwNat').innerHTML=`<option value="" ${nt?'':'selected'}>Non reconnue</option>`+nats.map(n=>`<option ${n===nt?'selected':''}>${esc(n)}</option>`).join('');
- const cur=baseOf(d).join(' > '),opts=[...new Set([...rules.map(r=>r.path.join(' > ')),cur,QUAL])];
- $('#vwDir').innerHTML=opts.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('');
- $('#vwWhy').textContent=d.manNat!=null?'Nature corrigée à la main.':(d.nat?`Indices relevés : ${d.why}.`+(d.alt?` Hésitation avec : ${d.alt}.`:''):`Non reconnue : ${d.why||'aucun indice'}.`);
- $('#vwPath').textContent='Rangement à l\'export : '+(d.dupOf?'_Doublons écartés':pathOf(d).join(' > '));
+ $('#vwT').textContent=d.name;$('#vwP').textContent=`${d.path} · ${fmtS(d.size)} · ${drop(d)?'écarté':'retenu'}${d.ocr?' · lu par reconnaissance de texte':''}`;
+ const cur=baseOf(d).join(' > '),inDir=cur===QUAL?null:cur,nt=natOf(d)||'';
+ $('#vwDir').innerHTML=[...new Set([...allDirs(),cur,QUAL])].map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('')+`<option value="${NEWV}">+ Nouveau dossier…</option>`;
+ /* une fois le dossier choisi, seules les natures qui y mènent sont proposées */
+ const nats=natsOf(inDir);
+ $('#vwNat').innerHTML=`<option value="" ${nt?'':'selected'}>${inDir?'Non précisée':'Non reconnue'}</option>`+(nt&&!nats.includes(nt)?`<option selected>${esc(nt)}</option>`:'')+nats.map(n=>`<option ${n===nt?'selected':''}>${esc(n)}</option>`).join('')+`<option value="${NEWV}">+ Nouvelle nature…</option>`;
+ $('#vwNatH').textContent=inDir?(nats.length?`${nats.length} nature${nats.length>1?'s':''} rattachée${nats.length>1?'s':''} à ce dossier.`:'Aucune nature rattachée à ce dossier : ajoutez-en une.'):'Choisissez un dossier pour restreindre la liste, ou une nature pour ranger le document dans son dossier.';
+ $('#dirList').innerHTML=allDirs().map(o=>`<option value="${esc(o)}"></option>`).join('');
+ $('#vwWhy').textContent=d.manNat!=null?(d.manNat?'Nature corrigée à la main.':'Nature à préciser.'):(d.nat?`Indices relevés : ${d.why}.`+(d.alt?` Hésitation avec : ${d.alt}.`:''):`Non reconnue : ${d.why||'aucun indice'}.`);
+ $('#vwPath').textContent='Rangement à l\'export : '+(drop(d)?($('#garder').checked?'_Doublons écartés':'non exporté'):pathOf(d).join(' > '));
  const L=navList(),i=L.findIndex(x=>x.id===vwId);$('#vwPos').textContent=i>=0?`Document ${i+1} sur ${L.length}`+($('#vwOnlyQ').checked?' à qualifier':''):'';
  $('#vwPrev').disabled=i<=0;$('#vwNext').disabled=i<0||i>=L.length-1;
  for(const b of document.querySelectorAll('.tabs button'))b.classList.toggle('on',b.dataset.m===vwMode);
@@ -613,7 +657,7 @@ async function renderView(d){const tok=++vwTok,box=$('#vwView'),pg=$('#vwPg');bo
   if(['txt','csv','md','json','xml','html','htm'].includes(ext)){txt();return}
  }catch(e){box.innerHTML=''}
  if(tok!==vwTok)return;const p=document.createElement('p');p.className='hint';p.textContent='Aperçu visuel indisponible pour ce format. Voici le texte lu :';box.append(p);txt()}
-function vwGo(step){const L=navList(),i=L.findIndex(x=>x.id===vwId);const n=L[i+step];if(n){vwId=n.id;vwMode='doc';showViewer()}}
+function vwGo(step){const L=navList(),i=L.findIndex(x=>x.id===vwId);const n=L[i+step];if(n){hideAdd();vwId=n.id;vwMode='doc';showViewer()}}
 
 /* ---------- jeu d'exemple (fictif) ---------- */
 function exemple(){
@@ -644,12 +688,20 @@ function exemple(){
 
 /* ---------- événements ---------- */
 $('#prof').innerHTML=Object.entries(PROFILS).map(([k,p])=>`<option value="${k}">${esc(p.nom)}</option>`).join('');
-const setProf=()=>{$('#rules').value=PROFILS[$('#prof').value].r;manualReset();run()};const manualReset=()=>{for(const d of docs){d.manual=null;d.manNat=null}filtre=null};
+const setProf=()=>{$('#rules').value=withAj(PROFILS[$('#prof').value].r);manualReset();run()};
+const AJT='# Vos ajouts';
+function withAj(txt){const have=new Set(parseRules(txt).map(r=>norm(r.nature)));const add=ajouts.natures.filter(l=>{const n=l.split('|')[0].trim();return n&&!have.has(norm(n))});return add.length?txt.replace(/\s*$/,'')+'\n'+AJT+'\n'+add.join('\n'):txt}
+function saveAj(){try{localStorage.setItem(AJ,JSON.stringify(ajouts))}catch(e){}majAj()}
+function majAj(){const n=ajouts.natures.length,m=ajouts.dossiers.length,b=$('#bAjX');b.hidden=!(n||m);b.dataset.arm='';b.textContent='Oublier mes natures et dossiers ajoutés';
+ $('#ajN').textContent=n||m?`Mémorisés dans ce navigateur : ${n} nature${n>1?'s':''} et ${m} dossier${m>1?'s':''} ajoutés par vous, repris à chaque ouverture.`:''}
+$('#bAjX').onclick=()=>{const b=$('#bAjX');if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Cliquer à nouveau pour confirmer';return}
+ const old=new Set(ajouts.natures.map(l=>l.trim()));$('#rules').value=$('#rules').value.split('\n').filter(l=>!old.has(l.trim())&&l.trim()!==AJT).join('\n');
+ for(const x of ajouts.dossiers)extraDirs.delete(x);ajouts.natures=[];ajouts.dossiers=[];saveAj();run()};const manualReset=()=>{for(const d of docs){d.manual=null;d.manNat=null}filtre=null};
 $('#prof').onchange=setProf;$('#bReset').onclick=setProf;$('#bRules').onclick=()=>{manualReset();run()};
 $('#seuil').oninput=()=>{$('#seuilV').textContent=$('#seuil').value+' %'};$('#seuil').onchange=run;$('#annee').onchange=render;$('#sousnat').onchange=render;try{const o=localStorage.getItem('assain-ocr');if(o!==null)$('#ocr').checked=o==='1'}catch(e){}$('#ocr').onchange=()=>{try{localStorage.setItem('assain-ocr',$('#ocr').checked?'1':'0')}catch(e){}};
 $('#inF').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};$('#inD').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
-$('#bEx').onclick=()=>addFiles(exemple());$('#bClr').onclick=()=>{docs=[];refus=[];manualKeep.clear();filtre=null;$('#st').textContent='';run()};
-$('#dups').onchange=e=>{if(e.target.type!=='radio')return;const id=+e.target.value,g=docs.find(d=>d.id===id).grp;for(const i of g.ids)manualKeep.delete(i);manualKeep.add(id);run()};
+$('#bEx').onclick=()=>addFiles(exemple());$('#bClr').onclick=()=>{docs=[];refus=[];extraDirs=new Set(ajouts.dossiers);filtre=null;$('#st').textContent='';run()};
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;const d=docs.find(x=>x.id===+b.dataset.id);if(!d)return;d.choix=b.dataset.act;render();const n=document.querySelector(`button[data-act="${b.dataset.act}"][data-id="${d.id}"]`);if(n)n.focus()});
 $('#tab').onchange=e=>{const s=e.target.closest('select');if(!s)return;if(s.dataset.nat){const d=docs.find(x=>x.id===+s.dataset.nat);d.manNat=s.value;d.manual=null;render();return}const d=docs.find(x=>x.id===+s.dataset.id);d.manual=s.value.split(' > ');render()};
 $('#tree').onclick=e=>{const b=e.target.closest('button');if(!b)return;filtre=JSON.parse(b.dataset.p);render()};
 $('#bAll').onclick=()=>{filtre=null;render()};
@@ -658,16 +710,36 @@ document.addEventListener('click',e=>{const b=e.target.closest('button[data-v]')
 $('#vwX').onclick=closeViewer;$('#vw').onclick=e=>{if(e.target.id==='vw')closeViewer()};
 $('#vwPrev').onclick=()=>vwGo(-1);$('#vwNext').onclick=()=>vwGo(1);$('#vwOnlyQ').onchange=showViewer;
 for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>{vwMode=b.dataset.m;showViewer()};
-$('#vwNat').onchange=()=>{const d=docs.find(x=>x.id===vwId);d.manNat=$('#vwNat').value;d.manual=null;showViewer()};
-$('#vwDir').onchange=()=>{const d=docs.find(x=>x.id===vwId);d.manual=$('#vwDir').value.split(' > ');showViewer()};
-document.addEventListener('keydown',e=>{if($('#vw').hidden)return;if(e.key==='Escape')closeViewer();else if(!/SELECT|INPUT|TEXTAREA/.test(e.target.tagName)){if(e.key==='ArrowRight')vwGo(1);else if(e.key==='ArrowLeft')vwGo(-1)}});$('#q').oninput=render;
+$('#vwNat').onchange=()=>{const d=docs.find(x=>x.id===vwId),v=$('#vwNat').value,cur=baseOf(d).join(' > ');
+ if(v===NEWV){showViewer();$('#addDir').hidden=true;$('#addNat').hidden=false;$('#adNatN').value='';$('#adNatK').value='';$('#adNatD').value=cur===QUAL?'':cur;$('#adNatMsg').textContent='';$('#adNatN').focus();return}
+ d.manNat=v;if(v)d.manual=null;else if(cur!==QUAL)d.manual=cur.split(' > ');$('#vwInfo').textContent='';showViewer()};
+$('#vwDir').onchange=()=>{const d=docs.find(x=>x.id===vwId),v=$('#vwDir').value;
+ if(v===NEWV){showViewer();$('#addNat').hidden=true;$('#addDir').hidden=false;$('#adDirN').value='';$('#adDirMsg').textContent='';$('#adDirN').focus();return}
+ $('#vwInfo').textContent='';setDir(d,v)};
+$('#adDirNo').onclick=$('#adNatNo').onclick=()=>{hideAdd();$('#vwDir').focus()};
+$('#adDirOk').onclick=()=>{const d=docs.find(x=>x.id===vwId),v=cleanPath($('#adDirN').value);
+ if(!v){$('#adDirMsg').textContent='Donnez un nom au dossier.';return}if(v.split(' > ')[0]===QUAL){$('#adDirMsg').textContent=`« ${QUAL} » est réservé aux documents non reconnus.`;return}
+ extraDirs.add(v);if(!ajouts.dossiers.includes(v)){ajouts.dossiers.push(v);saveAj()}hideAdd();setDir(d,v);render();
+ if(!natsOf(v).length){$('#addNat').hidden=false;$('#adNatN').value='';$('#adNatK').value='';$('#adNatD').value=v;$('#adNatMsg').textContent='';$('#vwInfo').textContent=`Dossier « ${v} » créé. Donnez-lui une nature pour y ranger ce type de document.`;$('#adNatN').focus()}
+ else $('#vwInfo').textContent=`Dossier « ${v} » choisi.`};
+$('#adNatOk').onclick=()=>{const d=docs.find(x=>x.id===vwId),name=$('#adNatN').value.replace(/[|\r\n]+/g,' ').replace(/\s+/g,' ').trim(),dir=cleanPath($('#adNatD').value),kw=$('#adNatK').value.replace(/[|\r\n]+/g,' ').trim(),m=$('#adNatMsg');
+ if(!name){m.textContent='Donnez un nom à la nature.';return}if(!dir){m.textContent='Indiquez le dossier où ranger cette nature.';return}
+ if(dir.split(' > ')[0]===QUAL){m.textContent=`« ${QUAL} » est réservé aux documents non reconnus.`;return}
+ const ex=rules.find(r=>norm(r.nature)===norm(name));let gain=0;
+ if(ex&&ex.path.join(' > ')!==dir){m.textContent=`La nature « ${ex.nature} » existe déjà, rangée dans « ${ex.path.join(' > ')} ».`;return}
+ if(!ex){const before=new Set(docs.filter(x=>natOf(x)).map(x=>x.id)),line=`${name} | ${dir} | ${kw}`;$('#rules').value=$('#rules').value.replace(/\s*$/,'')+(ajouts.natures.length||$('#rules').value.includes(AJT)?'':'\n'+AJT)+'\n'+line;extraDirs.add(dir);ajouts.natures.push(line);saveAj();run();
+  gain=docs.filter(x=>x!==d&&!before.has(x.id)&&natOf(x)===name).length}
+ d.manNat=ex?ex.nature:name;d.manual=null;hideAdd();showViewer();render();
+ $('#vwInfo').textContent=`Nature « ${ex?ex.nature:name} » ${ex?'choisie':'ajoutée au référentiel'}.`+(gain?` ${gain} autre${gain>1?'s':''} document${gain>1?'s':''} du lot ${gain>1?'ont':'a'} été reconnu${gain>1?'s':''} grâce à ses mots-clés.`:'')};
+for(const [f,b] of [['#addDir','#adDirOk'],['#addNat','#adNatOk']])$(f).addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();$(b).click()}else if(e.key==='Escape'){e.stopPropagation();hideAdd();$('#vwDir').focus()}});
+document.addEventListener('keydown',e=>{if($('#vw').hidden||e.target.closest('.add'))return;if(e.key==='Escape')closeViewer();else if(!/SELECT|INPUT|TEXTAREA/.test(e.target.tagName)){if(e.key==='ArrowRight')vwGo(1);else if(e.key==='ArrowLeft')vwGo(-1)}});$('#q').oninput=render;
 $('#bZip').onclick=()=>exportZip(false);$('#bCsv').onclick=()=>save('rapport-assainissement-'+stamp()+'.csv',new Blob([rapport()]),$('#st2'));
 async function walk(entry,out,pre=''){if(entry.isFile){const f=await new Promise((r,j)=>entry.file(r,j));f._path=pre+f.name;out.push(f)}else if(entry.isDirectory){const rd=entry.createReader();let b;do{b=await new Promise((r,j)=>rd.readEntries(r,j));for(const x of b)await walk(x,out,pre+entry.name+'/')}while(b.length)}}
 const dz=$('#drop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('on')};dz.ondragleave=()=>dz.classList.remove('on');
 dz.ondrop=async e=>{e.preventDefault();dz.classList.remove('on');const out=[],items=[...(e.dataTransfer.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
  if(items.length)for(const it of items)await walk(it,out);else out.push(...e.dataTransfer.files);addFiles(out)};
 window.fdAjouter=addFiles;window.fdEtat=()=>docs.map(d=>({name:d.name,nat:natOf(d)||'',alt:d.alt,why:d.why,sc:d.score}));
-$('#seuilV').textContent=$('#seuil').value+' %';$('#rules').value=PROFILS.foyer.r;
+$('#seuilV').textContent=$('#seuil').value+' %';$('#rules').value=withAj(PROFILS.foyer.r);majAj();
 if(typeof JSZip==='undefined'||!window.pdfjsLib)$('#st').textContent='Le dossier vendor est introuvable à côté de index.html : gardez les deux ensemble.';
 addFiles(exemple());
 }
